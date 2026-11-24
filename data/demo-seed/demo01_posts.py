@@ -101,7 +101,9 @@ DEMO41_ENDINGS = {
 
 
 def build_posts(data, username="demo01"):
-    user_id = next(row["id"] for row in data["users"] if row["username"] == username)
+    # demo01 luôn là tài khoản đầu tiên, kể cả sau khi đổi username.
+    user_id = (data["users"][0]["id"] if username == "demo01" else
+               next(row["id"] for row in data["users"] if row["username"] == username))
     counts = Counter(row["published"] for row in data["blogs"] if row["author_id"] == user_id)
     rng = random.Random(13112026)
     used = {row["content"] for row in data["blogs"]}

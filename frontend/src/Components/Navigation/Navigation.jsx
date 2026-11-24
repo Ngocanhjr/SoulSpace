@@ -1,28 +1,29 @@
-import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { signOut, useAuth } from "../../config/auth";
-import { apiErrorMessage } from "../../config/api";
-import { assetUrl } from "../../config/assets";
+import {useState} from "react";
+import {Link, NavLink, useNavigate} from "react-router-dom";
+import {toast} from "sonner";
+import {signOut, useAuth} from "../../config/auth";
+import {apiErrorMessage} from "../../config/api";
+import {assetUrl} from "../../config/assets";
 import Notifications from "./Notifications";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "../ui/dropdown-menu";
 import navcss from "./Navigation.module.css";
 
-export default function Navigation({ feedScrolling = false }) {
+export default function Navigation({feedScrolling = false, tabsDisabled = false, onSignOut}) {
   const [signingOut, setSigningOut] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const restrictedTabProps = tabsDisabled ? {
+    "aria-disabled": true,
+    tabIndex: -1,
+    onClick: (event) => event.preventDefault(),
+  } : {};
 
   const logout = async () => {
     if (signingOut) return;
     setSigningOut(true);
     try {
       await signOut();
+      onSignOut?.();
       toast.success("Signed out successfully!");
       navigate("/");
     } catch (error) {
@@ -59,6 +60,7 @@ export default function Navigation({ feedScrolling = false }) {
 
           <NavLink
             to="/search"
+            {...restrictedTabProps}
             className={({ isActive }) =>
               `${navcss["iconprivate"]} ${isActive ? navcss["active"] : ""}`
             }
@@ -68,6 +70,7 @@ export default function Navigation({ feedScrolling = false }) {
 
           <NavLink
             to="/post"
+            {...restrictedTabProps}
             className={({ isActive }) =>
               `${navcss["iconprivate"]} ${isActive ? navcss["active"] : ""}`
             }
@@ -81,6 +84,7 @@ export default function Navigation({ feedScrolling = false }) {
           </NavLink>
           <NavLink
             to="/user"
+            {...restrictedTabProps}
             className={({ isActive }) =>
               `${navcss["iconprivate"]} ${isActive ? navcss["active"] : ""}`
             }

@@ -107,8 +107,8 @@ class SeedIntegrationTests(unittest.TestCase):
             self.assertEqual(run_extension(verify=True)["status"], "verified")
             rows = conn.execute("""
                 SELECT published, count(*) FROM blogs JOIN users ON users.id=blogs.author_id
-                WHERE username='demo01' GROUP BY published
-            """).fetchall()
+                WHERE users.id=%s GROUP BY published
+            """, (self.data["users"][0]["id"],)).fetchall()
             self.assertEqual(dict(rows), {True: 1000, False: 300})
             self.assertEqual(conn.execute("SELECT count(*) FROM blogs").fetchone()[0], 1684)
             self.assertTrue(set(original) <= set(conn.execute("SELECT id FROM blogs").fetchall()))
@@ -130,9 +130,10 @@ class SeedIntegrationTests(unittest.TestCase):
             ).fetchall(), before)
             posts = conn.execute("""
                 SELECT username,published,count(*) FROM blogs JOIN users ON users.id=blogs.author_id
-                WHERE username IN ('demo01','demo41') GROUP BY username,published
-            """).fetchall()
-            self.assertCountEqual(posts, [("demo01", True, 1000), ("demo01", False, 300),
+                WHERE username IN (%s,'demo41') GROUP BY username,published
+            """, (self.data["users"][0]["username"],)).fetchall()
+            first_username = self.data["users"][0]["username"]
+            self.assertCountEqual(posts, [(first_username, True, 1000), (first_username, False, 300),
                                          ("demo41", True, 1000), ("demo41", False, 300)])
             self.assertEqual(self.seed_module.run(
                 conn, self.data, self.password, extend_demo41=True
@@ -146,6 +147,21 @@ class SeedIntegrationTests(unittest.TestCase):
         for phase in (1, 2, 3):
             self.assertEqual(self.seed(phase)["phase"], phase)
             self.assertEqual(self.seed(phase)["status"], "already-seeded")
+
+    def test_semantic_assignment_keeps_original_40_authors(self):
+        script = (REPO / "semantic-search/scripts/assign-demo-users.sql").read_text(encoding="utf-8")
+        user_import = script.split("CREATE TEMP TABLE incoming_semantic_posts", 1)[0]
+        create, after_copy = user_import[user_import.index("CREATE TEMP TABLE incoming_demo_users"):].split("\\copy", 1)
+        after_copy = after_copy.split("\n", 1)[1].strip()
+        with psycopg.connect(self.dsn) as conn:
+            conn.execute(create)
+            with conn.cursor().copy("COPY incoming_demo_users FROM STDIN WITH (FORMAT csv, HEADER true)") as copy:
+                copy.write((ROOT / "users.csv").read_bytes())
+            if after_copy:
+                conn.execute(after_copy)
+            users = conn.execute("SELECT id FROM incoming_demo_users ORDER BY id").fetchall()
+            self.assertEqual([str(row[0]) for row in users],
+                             [user["id"] for user in self.data["users"][:40]])
 
     def test_changed_content_or_password_is_not_overwritten(self):
         self.seed()

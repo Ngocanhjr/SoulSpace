@@ -38,6 +38,7 @@
     background-color: rgba(219, 217, 217, 0.733);
 }
 
+
 .notificationTrigger {
     position: fixed;
     top: 16px;
@@ -141,6 +142,11 @@
     .notificationPanel[data-state="open"] .notificationPanelBody {
         animation: none;
     }
+}
+
+.iconprivate[aria-disabled="true"] {
+    pointer-events: none;
+    opacity: 0.45;
 }
 
 .top-bar {

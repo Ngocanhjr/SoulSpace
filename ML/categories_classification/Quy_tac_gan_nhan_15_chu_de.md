@@ -6,15 +6,15 @@
 
 **Các file trong pipeline**
 
-| Bước | File | Trạng thái |
-|---|---|---|
-| Thô | `0_raw/chua_gan_nhan.csv` | 120.000 bài chưa gán nhãn |
-| Từng nguồn | `1_model_output/<nguồn>/` | Nhãn riêng của chatweb, chatgpt, gemini, grok, claude |
-| Gốc | `2_tong_hop/tongHopNhan_goc.csv` | 6 cột nhãn từ 4 nguồn, chưa hợp nhất |
-| Rule | `2_tong_hop/tongHopNhan_rule.csv` | Đã hợp nhất bằng rule ở mục 4 |
-| AI | `2_tong_hop/tongHopNhan_rule_ai.csv` | Sau khi LLM xử lý các dòng `AI xác định` (mục 6) |
-| Final | `3_final/tongHopNhan_final.csv` | 39.995 dòng có nhãn, bỏ 5 dòng rác |
-| Báo cáo | `4_bao_cao/` | Thống kê nhãn qua từng giai đoạn |
+| Bước       | File                                 | Trạng thái                                                               |
+|------------|--------------------------------------|--------------------------------------------------------------------------|
+| Thô        | `0_raw/chua_gan_nhan.csv`            | 120.000 bài chưa gán nhãn                                                |
+| Từng nguồn | `1_model_output/<nguồn>/`            | Nhãn riêng của chatweb, chatgpt, gemini, grok, claude                    |
+| Gốc        | `2_tong_hop/tongHopNhan_goc.csv`     | 6 cột nhãn từ 4 nguồn, chưa hợp nhất                                     |
+| Rule       | `2_tong_hop/tongHopNhan_rule.csv`    | Đã hợp nhất bằng rule ở mục 4                                            |
+| AI         | `2_tong_hop/tongHopNhan_rule_ai.csv` | Sau khi LLM xử lý các dòng `AI xác định` (mục 6)                         |
+| Final      | `3_final/tongHopNhan_final.csv`      | 39.995 dòng có nhãn, bỏ 5 dòng rác (lý do: `4_bao_cao/dong_bi_loai.csv`) |
+| Báo cáo    | `4_bao_cao/`                         | Thống kê nhãn qua từng giai đoạn                                         |
 
 
 ## 1. 15 chủ đề

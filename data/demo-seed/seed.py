@@ -216,7 +216,7 @@ def run(conn, data, password, phase=3, verify_only=False, all_phases=True,
         if verify_only:
             require(current >= phase, "Database chưa đủ đợt yêu cầu. Nạp đợt còn thiếu trước khi xác nhận.")
             require(not add_users, "Database chưa có demo41. Chạy --apply để bổ sung.")
-            require(not extend_demo01 or extended01, "Database chưa có bộ bài mở rộng cho demo01.")
+            require(not extend_demo01 or extended01, "Database chưa có bộ bài mở rộng cho tài khoản đầu tiên.")
             require(not extend_demo41 or extended41, "Database chưa có bộ bài mở rộng cho demo41.")
             return {"status": "verified", "phase": current, "counts": counts}
         add_posts = ([] if not extend_demo01 or extended01 else extra01) + (
@@ -274,7 +274,7 @@ def main():
     parser.add_argument("--target-database", help="Tên database demo phải khớp kết nối")
     parser.add_argument("--env-file", type=Path, help="File KEY=value theo mẫu dự án, env đang có được ưu tiên")
     parser.add_argument("--phase", choices=("1", "2", "3", "all"), default="all")
-    parser.add_argument("--extend-demo01", action="store_true", help="Bổ sung demo01 tới 1.000 bài public và 300 bài private")
+    parser.add_argument("--extend-demo01", action="store_true", help="Bổ sung tài khoản đầu tiên tới 1.000 bài public và 300 bài private")
     parser.add_argument("--extend-demo41", action="store_true", help="Nạp 1.000 bài public và 300 bài private cho demo41")
     args = parser.parse_args()
     data = load_dataset()
