@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { signOut, useAuth } from "../../config/auth";
 import { apiErrorMessage } from "../../config/api";
 import { assetUrl } from "../../config/assets";
+import Notifications from "./Notifications";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,7 +79,6 @@ export default function Navigation({ feedScrolling = false }) {
               />
             )}
           </NavLink>
-
           <NavLink
             to="/user"
             className={({ isActive }) =>
@@ -150,6 +150,7 @@ export default function Navigation({ feedScrolling = false }) {
             </svg>
           </div>
         </div>
+          {user && <Notifications key={user.id}/>}
       </div>
     </nav>
   );

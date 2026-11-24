@@ -97,4 +97,7 @@ Một backend giữ session và rate limit trong bộ nhớ; restart cần đăn
 
 ## Thông báo tương tác
 
-Bổ sung thông báo trong ứng dụng cho like bài, like comment, comment mới, reply và share. Người nhận là tác giả đối tượng; reply còn báo tác giả comment cha nếu khác tác giả bài. Bỏ qua tự tương tác, không báo hai lần cùng người cho một reply. Xem [quy tắc đầy đủ](10-thong-bao.md). SQL đã bổ sung; API/UI vẫn là kế hoạch triển khai.
+Ứng dụng thông báo cho like bài, like comment, comment mới, reply và share. Người nhận là tác giả đối tượng. Reply còn
+báo tác giả comment cha nếu khác tác giả bài. Hệ thống bỏ qua tự tương tác và chỉ báo một lần cho mỗi người nhận của một
+reply. Người dùng mở chuông trên thanh điều hướng để xem, đánh dấu đã đọc và đi đến nội dung liên quan.
+Xem [quy tắc đầy đủ](10-thong-bao.md).

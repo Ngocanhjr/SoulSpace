@@ -236,6 +236,8 @@ Nếu còn ca bắt buộc chưa chạy hoặc thất bại thì ghi rõ phần 
 - Retry true không tạo trùng; unlike/relike, unshare/reshare giữ lịch sử, created_at và read_at.
 - Rollback hoàn tác thông báo/counter/quan hệ; xóa bài/comment vĩnh viễn/tài khoản cascade đúng. Xóa tài khoản vẫn phải chuyển comment ở bài khác thành placeholder theo contract.
 - GET/PATCH chỉ cho recipient từ session, PATCH idempotent và có CSRF; private/deleted không lộ qua list/count, phân trang đồng thứ tự created_at DESC,id DESC.
+- Chuông sát mép phải, rê chuột vào mở danh sách và có thể đi từ chuông xuống danh sách. Chuông dùng được bằng bàn phím
+  hoặc thao tác bấm. Chọn mục cập nhật số chưa đọc và đi đến đúng bài hoặc bình luận.
 - SQL suite [notifications.sql](../../infra/postgres/tests/notifications.sql) đã qua PostgreSQL WASM 17.5 ngày 12/11/2026 cùng ba suite cũ. Chưa phải bằng chứng API/UI, JDBC/Flyway hay nhiều connection.
 - Trên PostgreSQL thật, kiểm like/comment/share đồng thời xóa actor/recipient/bài. Có thể deadlock do FK recipient; service rollback và retry toàn transaction với 40P01/40001 theo giới hạn đã chốt, không retry riêng INSERT thông báo.
 

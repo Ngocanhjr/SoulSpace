@@ -70,7 +70,7 @@ function App() {
   const showLogin = requiresLogin && auth.ready && !auth.error && !isLoggedIn;
 
   return (
-    <div className={appCSS["layout-web"]}>
+      <div className={`${appCSS["layout-web"]} ${isLoggedIn ? appCSS["has-notifications"] : ""}`}>
       <div className={appCSS["nav"]}>
         <Navigation feedScrolling={isHome && isFeedScrolling} />
       </div>

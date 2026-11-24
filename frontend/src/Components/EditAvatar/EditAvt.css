@@ -1,1 +1,47 @@
-.profile-avatar-preview { width: 144px; height: 144px; border-radius: 50%; object-fit: cover; margin: 4px auto 10px; border: 1px solid #e5e5e5; }
+.profile-avatar-picker {
+    position: relative;
+    width: 144px;
+    height: 144px;
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
+    margin: 4px auto 10px;
+    border: 1px solid #e5e5e5;
+}
+
+.profile-avatar-picker:enabled {
+    cursor: pointer;
+}
+
+.profile-avatar-picker:focus-visible {
+    outline: 2px solid #393939;
+    outline-offset: 2px;
+}
+
+.profile-avatar-picker img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-avatar-picker-icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.profile-avatar-picker:enabled:is(:hover, :focus-visible) {
+    background: #252525;
+}
+
+.profile-avatar-picker:enabled:is(:hover, :focus-visible) img {
+    opacity: .55;
+    filter: blur(1px);
+}
+
+.profile-avatar-picker:enabled:is(:hover, :focus-visible) .profile-avatar-picker-icon {
+    opacity: 1;
+}

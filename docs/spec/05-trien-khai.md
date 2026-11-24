@@ -207,7 +207,10 @@ kiện xác nhận lượt xử lý.
 
 Theo xác nhận chưa chạy migration, gộp schema/index/trigger/quyền thông báo vào V1–V4; không tạo V6 trùng chức năng. V5 giữ nguyên. Sau migration thực tế đầu tiên phải tạo migration mới cho các thay đổi tiếp theo.
 
-Sau các mốc tương tác, triển khai entity/repository notifications, GET danh sách + unreadCount, PATCH đã đọc và chuông thông báo của Navigation theo [10](10-thong-bao.md). SQL hiện có chưa đồng nghĩa các API/UI này hoạt động. Seed like/comment/share sẽ sinh thông báo tự động qua trigger; không seed lại cùng thông báo bằng tay. Chạy SQL suite notifications.sql và sau đó kiểm JDBC/Flyway, API/UI, concurrency trên Docker/Neon.
+`NotificationController` và `NotificationService` phục vụ GET danh sách kèm `unreadCount` và PATCH đánh dấu đã
+đọc. `Notifications` trong `Navigation` dùng hai API này để hiển thị chuông và dẫn đến bài hoặc bình luận
+theo [tài liệu 10](10-thong-bao.md). Seed like/comment/share tự sinh thông báo qua trigger. Nghiệm thu SQL, API và UI
+theo [tài liệu 06](06-nghiem-thu.md#nghiệm-thu-thông-báo).
 
 ## Triển khai tạo bài và đọc feed ngày 15/11/2026
 

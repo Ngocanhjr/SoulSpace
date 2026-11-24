@@ -1,6 +1,7 @@
 # Thông báo tương tác trong ứng dụng
 
-Chốt ngày 12/11/2026. SQL gộp vào V1–V4 theo xác nhận chưa chạy migration; không tạo V6. API và giao diện bên dưới là hợp đồng để triển khai tiếp, chưa có code backend/frontend tương ứng.
+Chốt ngày 12/11/2026. SQL thông báo được gộp vào V1–V4 trước lần chạy migration đầu tiên. Backend cung cấp hai API bên
+dưới và frontend hiển thị thông báo trong thanh điều hướng.
 
 ## Phạm vi và người nhận
 
@@ -62,7 +63,7 @@ V4 thu hồi quyền mặc định trên notifications rồi cấp runtime SELEC
 
 ![Luồng trigger thông báo](../diagram/v4/05-interaction-notification.drawio.png)
 
-## API bổ sung khi triển khai backend
+## API thông báo
 
 Tổng hợp đồng dự kiến 39 route: 35 core + 2 chủ đề + 2 thông báo. Cả hai API yêu cầu session; actor/recipient lấy từ session, không nhận từ request body.
 
@@ -96,12 +97,22 @@ Cần CSRF; không cần body. UUID sai định dạng trả 400. UPDATE notific
 
 ## Giao diện và triển khai
 
-Bổ sung chuông/dropdown vào Navigation hiện có: hiển thị unreadCount, danh sách mới nhất, tải trang tiếp theo và trạng thái đã đọc. Mở mục gọi PATCH rồi điều hướng tới bài/comment; backend vẫn kiểm quyền đích. Tải lại sau đăng nhập vẫn giữ lịch sử/read_at. Tải lại khi mở dropdown là đủ cho phạm vi đầu; chưa cần realtime.
+Chuông áp sát mép phải ở góc trên và hiển thị số mục chưa đọc sau khi có phiên đăng nhập. Khi rê chuột vào chuông hoặc
+bấm mở, bảng từ từ trượt vào màn hình với cạnh phải sát viền màn hình. Khi bảng mở, chuông nằm trong hàng tiêu đề
+Notifications và có thể bấm để đóng bảng. Khi mở, frontend tải lại danh sách mới nhất, phân biệt mục chưa đọc và cho tải
+tiếp nếu còn trang. Chọn một mục gọi PATCH rồi mở bài viết. Với thông báo về bình luận, trang bài viết mở hộp thoại,
+cuộn đến bình luận tương ứng và tô nền để người dùng dễ nhận ra. Lần tải sau lấy lại `read_at` đã lưu trong database.
 
-SQL đã có trong V1–V4. Backend controller/service/repository, CSRF integration và frontend là mốc tiếp theo theo 05. Seed tương tác tự sinh thông báo qua trigger, không seed notification trùng bằng tay.
+Backend lấy người nhận từ phiên đăng nhập và dùng một điều kiện quyền chung cho danh sách, số chưa đọc và thao tác đánh
+dấu. Danh sách và số chưa đọc dùng chung snapshot trong transaction `REPEATABLE READ`. PATCH dùng CSRF có sẵn của ứng
+dụng. Seed tương tác tự sinh thông báo qua trigger, không seed notification trùng bằng tay.
 
 ## Kiểm chứng
 
 [notifications.sql](../../infra/postgres/tests/notifications.sql) kiểm người nhận, tự like, comment/share/reply, chống trùng, đã đọc, rollback, quyền cột và cascade. Đã chạy V1–V5, bốn suite SQL và kiểm phạm vi deferred constraint trên PostgreSQL WASM 17.5 ngày 12/11/2026.
 
-Chưa kiểm JDBC/Flyway Docker/Neon, API/UI, phân trang/quyền ở service hay concurrency nhiều connection. Nghiệm thu thực tế phải bổ sung các trường hợp đó, đặc biệt xóa actor/recipient đồng thời tương tác. Chi tiết ở [06 nghiệm thu](06-nghiem-thu.md).
+Ngày 21/11/2026, 18/18 ca `BlogApiTests` đạt trên PostgreSQL Docker 17.11 tách biệt. Ca thông báo kiểm luồng like đến
+API, phân trang, xác thực, CSRF, đánh dấu lặp và lọc bài riêng tư hoặc bình luận đã xóa. Trình duyệt local đã mở được
+thông báo like và bình luận, giảm số chưa đọc, điều hướng đúng đích và hiển thị chuông sát mép phải ở kích thước desktop
+và 320 px. Các trường hợp chạy trên môi trường triển khai và xóa actor/recipient đồng thời tương tác nằm
+trong [06 nghiệm thu](06-nghiem-thu.md).

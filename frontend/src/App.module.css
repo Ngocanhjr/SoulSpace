@@ -54,6 +54,12 @@ box-shadow: 10px 10px 46px -21px rgba(0, 0, 0, 0.75);
   min-height: 260px;
 }
 
+@media (min-width: 769px) {
+    .has-notifications .pages-container {
+        padding-right: 70px;
+    }
+}
+
 @media (max-width: 768px) {
   .layout-web {
     flex-direction: column;

@@ -556,4 +556,5 @@ notifications thêm 8 cột và external_identities thêm 3 cột: schema 13 b�
 
 Thông báo lưu cùng transaction và chỉ khi hàng mới thực sự được thêm. UNIQUE chống spam khi thích/chia sẻ lại, CHECK loại/ngữ cảnh, FK cascade khi xóa và quyền chỉ cập nhật read_at. [Thiết kế](10-thong-bao.md), [ERD](assets/erd/thong-bao.svg), [diagram trigger](../diagram/v4/05-interaction-notification.drawio.png).
 
-Đã chạy V1–V5 và 4 SQL suite trên PostgreSQL WASM 17.5; chưa chạy Docker/Neon/JDBC và concurrency nhiều connection. API/UI thông báo chưa triển khai.
+Trong lần kiểm SQL ngày 12/11/2026, V1–V5 và 4 SQL suite đã chạy trên PostgreSQL WASM 17.5. Xem trạng thái API/UI và
+kiểm chứng mới hơn trong [tài liệu thông báo](10-thong-bao.md#kiểm-chứng).

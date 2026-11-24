@@ -26,6 +26,7 @@ public enum ErrorCode {
     BLOG_NOT_FOUND(HttpStatus.NOT_FOUND, "Blog not found"),
     COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Comment not found"),
     COMMENT_DELETED(HttpStatus.CONFLICT, "Comment has been deleted"),
+    NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Notification not found"),
     ALREADY_SHARED(HttpStatus.CONFLICT, "You have already shared this blog"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Data changed. Reload and try again."),
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "Image not found"),

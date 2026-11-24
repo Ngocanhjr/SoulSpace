@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import {useLocation, useNavigate, useParams, useSearchParams} from "react-router-dom";
 import { api, apiErrorMessage } from "../../config/api";
 import { useAuth } from "../../config/auth";
 import { useLikes } from "../../config/useLikes";
@@ -16,6 +16,8 @@ export default function PostDetailPage() {
   const { postId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const targetCommentId = searchParams.get("comment");
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
@@ -224,10 +226,18 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      {isCommentPopupOpen && (
+        {(isCommentPopupOpen || targetCommentId) && (
         <CommentPopup
           postId={post.id}
-          onClose={() => setIsCommentPopupOpen(false)}
+          targetCommentId={targetCommentId}
+          onClose={() => {
+              setIsCommentPopupOpen(false);
+              if (targetCommentId) {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("comment");
+                  setSearchParams(next, {replace: true});
+              }
+          }}
           onCommentAdded={handleCommentAdded}
         />
       )}

@@ -646,6 +646,86 @@ class BlogApiTests {
     }
 
     @Test
+    void listsAndMarksOnlyVisibleNotificationsForTheSessionRecipient() throws Exception {
+        String inbox = "/api/v1/notifications";
+        Session author = login(owner);
+        Session visitor = login(other);
+        String blog = create(author, "liked post", true, null);
+        write(visitor, post(BLOGS + "/" + blog + "/like"), "{\"liked\":true}", 200);
+        String otherBlog = create(visitor, "comment context", true, null);
+        String comments = BLOGS + "/" + otherBlog + "/comments";
+        var comment =
+                json(write(author, post(comments), "{\"content\":\"hello\"}", 200))
+                        .get("comment")
+                        .get("id")
+                        .asText();
+        write(visitor, post(comments + "/" + comment + "/like"), "{\"liked\":true}", 200);
+
+        mvc.perform(client(get(inbox))).andExpect(status().isUnauthorized());
+        var first =
+                json(
+                        mvc.perform(
+                                        client(get(inbox).param("limit", "1"))
+                                                .session(author.session()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.unreadCount").value(2))
+                                .andExpect(jsonPath("$.items.length()").value(1))
+                                .andExpect(jsonPath("$.items[0].commentId").value(comment))
+                                .andReturn());
+        String commentNotification = first.get("items").get(0).get("id").asText();
+        var second =
+                json(
+                        mvc.perform(
+                                        client(
+                                                        get(inbox)
+                                                                .param("limit", "1")
+                                                                .param(
+                                                                        "cursor",
+                                                                        first.get("nextCursor")
+                                                                                .asText()))
+                                                .session(author.session()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.items[0].type").value("BLOG_LIKE"))
+                                .andExpect(
+                                        jsonPath("$.items[0].actor.id")
+                                                .value(other.getId().toString()))
+                                .andExpect(jsonPath("$.items[0].blogId").value(blog))
+                                .andExpect(jsonPath("$.nextCursor").isEmpty())
+                                .andReturn());
+        String read = inbox + "/" + second.get("items").get(0).get("id").asText() + "/read";
+        mvc.perform(client(get(inbox).param("limit", "51")).session(author.session()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(client(get(inbox).param("cursor", "invalid")).session(author.session()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(client(patch(read)).session(author.session()))
+                .andExpect(status().isForbidden());
+        write(visitor, patch(read), null, 404);
+
+        String readAt = json(write(author, patch(read), null, 200)).get("readAt").asText();
+        assertThat(readAt).isNotBlank();
+        assertThat(json(write(author, patch(read), null, 200)).get("readAt").asText())
+                .isEqualTo(readAt);
+        mvc.perform(client(get(inbox)).session(author.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(1));
+
+        String readComment = inbox + "/" + commentNotification + "/read";
+        jdbc.update("update blogs set published = false where id = ?", UUID.fromString(otherBlog));
+        write(author, patch(readComment), null, 404);
+        mvc.perform(client(get(inbox)).session(author.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        jdbc.update("update blogs set published = true where id = ?", UUID.fromString(otherBlog));
+        write(author, delete(comments + "/" + comment), "{\"expectedVersion\":0}", 200);
+        write(author, patch(readComment), null, 404);
+        mvc.perform(client(get(inbox)).session(author.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+    }
+
+    @Test
     void concurrentDuplicateSharesOnlyCommitOnce() throws Exception {
         Session author = login(owner);
         Session visitor = login(other);

@@ -18,7 +18,7 @@ function checkedContent(value) {
   return content;
 }
 
-function CommentItem({ comment, currentUserId, onLike, onReply, onEdit, onDelete }) {
+function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit, onDelete}) {
   const [mode, setMode] = useState(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ function CommentItem({ comment, currentUserId, onLike, onReply, onEdit, onDelete
   };
   const author = comment.username ? "@" + comment.username : "Deleted account";
   return (
-    <article className={style.commentBlock}
+      <article ref={targetRef} className={`${style.commentBlock} ${targetRef ? style.targetComment : ""}`}
       style={{ marginLeft: Math.min(comment.depth, MAX_VISIBLE_COMMENT_LEVELS - 1) * COMMENT_INDENT_PX }}>
       <div className={style.commentRow}>
         {comment.userId ? (
@@ -103,7 +103,7 @@ function CommentItem({ comment, currentUserId, onLike, onReply, onEdit, onDelete
   );
 }
 
-export default function CommentPopup({ postId, onClose, onCommentAdded }) {
+export default function CommentPopup({postId, targetCommentId, onClose, onCommentAdded}) {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
@@ -115,6 +115,9 @@ export default function CommentPopup({ postId, onClose, onCommentAdded }) {
   const requestVersion = useRef({ value: 0 });
   const close = useRef(null);
   const panel = useRef(null);
+    const scrollToTarget = useCallback((node) => {
+        node?.scrollIntoView({block: "nearest"});
+    }, []);
   const closeHandler = useRef(onClose);
   useEffect(() => { closeHandler.current = onClose; }, [onClose]);
   const likes = useLikes(currentUserId, (path, next) => {
@@ -210,6 +213,7 @@ export default function CommentPopup({ postId, onClose, onCommentAdded }) {
         <div className={style.commentList}>
           {loading ? <p className={style.emptyState}>Loading comments...</p> : comments.length ? comments.map((comment) => (
             <CommentItem key={comment.id} comment={comment} currentUserId={currentUserId}
+                         targetRef={comment.id === targetCommentId ? scrollToTarget : undefined}
               onLike={(row) => likes.toggle(base + "/" + row.id + "/like", row.liked, row.likesCount)}
               onReply={(id, content) => mutate("post", base + "/" + id + "/reply", { content })}
               onEdit={(id, content, expectedVersion) => mutate("patch", base + "/" + id, { content, expectedVersion })}

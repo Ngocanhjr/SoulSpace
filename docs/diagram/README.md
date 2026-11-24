@@ -1,5 +1,10 @@
 # Sơ đồ SQL: procedure, counter và invariant
 
+Sơ đồ nghiệp vụ hệ thống nằm trong [bộ use case SoulSpace](use-case/README.md), được vẽ lại thành 7 trang: khám phá/tìm
+kiếm, đăng ký/đăng nhập, bài viết/ảnh, mật khẩu/tài khoản, hồ sơ/avatar, bình luận và lượt thích/chia sẻ.
+Có [nguồn draw.io](use-case/soulspace-use-cases.drawio) và [trang khám phá/tìm kiếm](use-case/01-overview.png). Bộ use
+case được đối chiếu source ngày 16/11/2026 và tách riêng phạm vi với các sơ đồ SQL bên dưới.
+
 Đối chiếu với code ngày 15/11/2026: luồng comment/reply/sửa/xóa mềm dùng InteractionService với khóa actor → blog → comment; trigger V3 vẫn kiểm invariant, cập nhật count/version và tạo thông báo trong cùng transaction. Các luồng like/share gọi procedure V4 như bộ sơ đồ riêng. Không đổi SQL hoặc cấu trúc sơ đồ trong mốc này; xem [kết quả kiểm chứng tương tác](../spec/05-trien-khai.md#bình-luận-lượt-thích-và-chia-sẻ-ngày-15112026) để phân biệt thiết kế và test đã chạy.
 
 Bộ sơ đồ được đối chiếu trực tiếp với [V3__counters_and_invariants.sql](../../soulspace/src/main/resources/db/migration/V3__counters_and_invariants.sql), hiện có **10 function, 18 trigger**; 22 trang V3 dưới đây mô tả 9 function/14 trigger counters và invariants, phần thông báo mới được tách tại [V4/05](v4/05-interaction-notification.drawio.png). Lập ngày 31/10/2026; cập nhật phạm vi constraint trigger, bỏ giới hạn độ sâu comment và chỉnh bố cục ngày 01/11/2026.

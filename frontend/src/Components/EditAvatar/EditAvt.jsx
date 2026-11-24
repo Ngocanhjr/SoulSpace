@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import {useEffect, useRef, useState} from "react";
+import {Plus} from "lucide-react";
 import { api, apiErrorMessage } from "../../config/api";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ export default function EditAvt({ userId, currentAvatar, onClose, onSave }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+    const fileInput = useRef(null);
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -64,8 +66,17 @@ export default function EditAvt({ userId, currentAvatar, onClose, onSave }) {
         <AlertDialogDescription>This image will be public. JPEG or PNG, up to 10 MiB and 25 million pixels.</AlertDialogDescription>
       </AlertDialogHeader>
       <div className="profile-form" aria-busy={busy}>
-        <img className="profile-avatar-preview" src={(file && preview) || currentAvatar || DEFAULT_AVATAR_URL} alt="Avatar preview" />
-        <label>Choose a new image<input type="file" accept="image/jpeg,image/png" onChange={select} disabled={busy} /></label>
+          <button
+              type="button"
+              className="profile-avatar-picker"
+              aria-label="Choose a new avatar"
+              onClick={() => fileInput.current.click()}
+              disabled={busy}
+          >
+              <img src={(file && preview) || currentAvatar || DEFAULT_AVATAR_URL} alt=""/>
+              <Plus className="profile-avatar-picker-icon" size={32} aria-hidden="true"/>
+          </button>
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png" onChange={select} disabled={busy} hidden/>
         {error && <p role="alert" className="profile-form-error">{error}</p>}
         <Button variant="outline" disabled={busy || currentAvatar === DEFAULT_AVATAR_URL} onClick={() => save(true)}>Use default avatar</Button>
         <AlertDialogFooter>

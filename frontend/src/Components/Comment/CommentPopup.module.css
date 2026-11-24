@@ -56,6 +56,11 @@
     border-bottom: 1px solid #f0f0f0;
 }
 
+.targetComment,
+.targetComment .commentBubble {
+    background: #fffbeb;
+}
+
 .replyBlock {
     margin-left: 32px;
     padding-bottom: 0;
