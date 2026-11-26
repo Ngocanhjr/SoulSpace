@@ -362,10 +362,7 @@ public class InteractionService {
                 lock
                         ? em.find(Blog.class, id, LockModeType.PESSIMISTIC_WRITE)
                         : em.find(Blog.class, id);
-        if (blog == null || (!blog.isPublished() && !blog.getAuthorId().equals(viewer))) {
-            throw new AppException(ErrorCode.BLOG_NOT_FOUND);
-        }
-        return blog;
+        return BlogAccess.requireReadable(blog, viewer);
     }
 
     private Comment lockedComment(UUID blogId, UUID id, ErrorCode missing) {
