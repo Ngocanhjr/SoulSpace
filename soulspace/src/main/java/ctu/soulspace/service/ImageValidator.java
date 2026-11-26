@@ -23,11 +23,15 @@ public class ImageValidator {
     private static final int PNG_CHUNK_OVERHEAD_BYTES = 12;
 
     public List<Image> validate(List<MultipartFile> files) {
-        if (files.size() > MAX_IMAGES)
+        validateCount(files.size());
+        return files.stream().map(this::validate).toList();
+    }
+
+    static void validateCount(int count) {
+        if (count > MAX_IMAGES)
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED,
                     java.util.Map.of("files", "A post can contain at most 10 images"));
-        return files.stream().map(this::validate).toList();
     }
 
     private Image validate(MultipartFile file) {
