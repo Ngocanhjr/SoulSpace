@@ -238,8 +238,7 @@ public class BlogService {
                 lock
                         ? em.find(Blog.class, id, LockModeType.PESSIMISTIC_WRITE)
                         : em.find(Blog.class, id);
-        if (blog == null || (!blog.isPublished() && !blog.getAuthorId().equals(actor)))
-            throw new AppException(ErrorCode.BLOG_NOT_FOUND);
+        BlogAccess.requireReadable(blog, actor);
         if (!blog.getAuthorId().equals(actor)) throw new AppException(ErrorCode.FORBIDDEN);
         return blog;
     }
@@ -323,11 +322,8 @@ public class BlogService {
 
     @Transactional(readOnly = true)
     public BlogResponse find(UUID id, UUID viewer) {
-        Blog blog =
-                blogs.findById(id).orElseThrow(() -> new AppException(ErrorCode.BLOG_NOT_FOUND));
-        if (!blog.isPublished() && !blog.getAuthorId().equals(viewer)) {
-            throw new AppException(ErrorCode.BLOG_NOT_FOUND);
-        }
+        Blog blog = blogs.findById(id).orElse(null);
+        BlogAccess.requireReadable(blog, viewer);
         return responses(List.of(blog), viewer).getFirst();
     }
 
