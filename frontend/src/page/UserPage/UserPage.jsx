@@ -47,11 +47,9 @@ import {
 } from "../../Components/ui/alert-dialog";
 import "./UserPage.css";
 
-const EMPTY_POST_FILTERS = { q: "", published: "" };
+import { MAX_POST_IMAGES, validPostContent, validPostImages } from "../../config/postValidation";
 
-const MAX_IMAGES = 10;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_CONTENT_LENGTH = 5_000;
+const EMPTY_POST_FILTERS = { q: "", published: "" };
 const imageUrl = (url) =>
   url?.startsWith("/api/") ? buildApiUrl(url) : url || DEFAULT_AVATAR_URL;
 
@@ -72,14 +70,7 @@ function PostEditor({ post, onClose, onSave }) {
   function select(event) {
     const selected = Array.from(event.target.files);
     event.target.value = "";
-    if (
-      remaining.length + files.length + selected.length > MAX_IMAGES ||
-      selected.some(
-        (file) =>
-          !["image/jpeg", "image/png"].includes(file.type) ||
-          file.size > MAX_IMAGE_BYTES,
-      )
-    ) {
+    if (!validPostImages(selected, remaining.length + files.length)) {
       setError("Up to 10 JPEG/PNG images, each no larger than 10 MiB.");
       return;
     }
@@ -90,10 +81,7 @@ function PostEditor({ post, onClose, onSave }) {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (
-      (!content.trim() && !remaining.length && !files.length) ||
-      Array.from(content.trim()).length > MAX_CONTENT_LENGTH
-    ) {
+    if (!validPostContent(content, remaining.length + files.length)) {
       setError(
         "Add text or images. Text must be no longer than 5,000 characters.",
       );
@@ -206,7 +194,7 @@ function PostEditor({ post, onClose, onSave }) {
             <div className="profile-upload-heading">
               <span>Add images</span>
               <span className="profile-upload-count" aria-live="polite">
-                {remaining.length + files.length}/{MAX_IMAGES} images
+                {remaining.length + files.length}/{MAX_POST_IMAGES} images
               </span>
             </div>
             <label className="profile-upload-picker">

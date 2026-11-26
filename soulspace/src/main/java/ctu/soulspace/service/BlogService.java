@@ -39,7 +39,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class BlogService {
     private static final int MAX_CONTENT_LENGTH = 5_000;
-    private static final int MAX_BLOG_IMAGES = 10;
     private static final Logger log = LoggerFactory.getLogger(BlogService.class);
     @PersistenceContext private EntityManager em;
     private final BlogRepository blogs;
@@ -63,10 +62,7 @@ public class BlogService {
 
     public BlogCreateResponse create(
             UUID actor, String content, boolean published, List<MultipartFile> files) {
-        String body = content == null ? "" : content.strip();
-        if (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH || body.indexOf('\0') >= 0) {
-            throw invalid("content", "Use at most 5000 characters without NUL");
-        }
+        String body = normalizeContent(content == null ? "" : content);
         if (body.isEmpty() && files.isEmpty())
             throw invalid("content", "Add text or at least one image");
         if (!users.existsById(actor)) throw new AppException(ErrorCode.AUTH_REQUIRED);
@@ -121,12 +117,7 @@ public class BlogService {
         if (content == null && published == null && removeUrls.isEmpty() && files.isEmpty())
             throw invalid("blog", "Provide a change");
         ownedBlog(actor, id, false);
-        String body = content == null ? null : content.strip();
-        if (body != null
-                && (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH
-                        || body.indexOf('\0') >= 0)) {
-            throw invalid("content", "Use at most 5000 characters without NUL");
-        }
+        String body = content == null ? null : normalizeContent(content);
         List<BlogImage> before = images(id);
         Set<String> requested = Set.copyOf(removeUrls);
         validateRemoval(before, requested, files.size());
@@ -268,8 +259,7 @@ public class BlogService {
                 .containsAll(requested)) {
             throw new AppException(ErrorCode.INVALID_MEDIA_REFERENCE);
         }
-        if (images.size() - requested.size() + additions > MAX_BLOG_IMAGES)
-            throw invalid("files", "A post can contain at most 10 images");
+        ImageValidator.validateCount(images.size() - requested.size() + additions);
     }
 
     private String mediaUrl(UUID id) {
@@ -404,6 +394,14 @@ public class BlogService {
                                     blog.getUpdatedAt());
                         })
                 .toList();
+    }
+
+    private String normalizeContent(String content) {
+        String body = content.strip();
+        if (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH || body.indexOf('\0') >= 0) {
+            throw invalid("content", "Use at most 5000 characters without NUL");
+        }
+        return body;
     }
 
     private long count(Long value) {

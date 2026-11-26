@@ -13,9 +13,7 @@ import {
   SelectValue,
 } from "@/Components/ui/select";
 import { Button } from "@/Components/ui/button";
-const MAX_IMAGES = 10;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_CONTENT_LENGTH = 5_000;
+import { validPostContent, validPostImages } from "../../config/postValidation";
 const UploadIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -54,14 +52,7 @@ export default function PostPage() {
     const selectedFiles = Array.from(e.target.files);
     e.target.value = "";
     if (selectedFiles.length === 0) return;
-    if (
-      files.length + selectedFiles.length > MAX_IMAGES ||
-      selectedFiles.some(
-        (file) =>
-          !["image/jpeg", "image/png"].includes(file.type) ||
-          file.size > MAX_IMAGE_BYTES,
-      )
-    ) {
+    if (!validPostImages(selectedFiles, files.length)) {
       toast.error(
         "Choose up to 10 JPEG/PNG images, each no larger than 10 MiB.",
       );
@@ -87,10 +78,7 @@ export default function PostPage() {
       toast.error("Please sign in to create a post.");
       return;
     }
-    if (
-      (!body.trim() && files.length === 0) ||
-      Array.from(body.trim()).length > MAX_CONTENT_LENGTH
-    ) {
+    if (!validPostContent(body, files.length)) {
       toast.error(
         "Add text or images. Text must be no longer than 5,000 characters.",
       );
