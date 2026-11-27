@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import style from "./ListPost.module.css";
 import { toast } from "sonner";
+import { Button } from "@/Components/ui/button";
 import CommentPopup from "../Comment/CommentPopup.jsx";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../Timestamp";
@@ -19,6 +20,7 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
   const [expandedPosts, setExpandedPosts] = useState({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const { user } = useAuth();
   const currentUserId = user?.id || "";
@@ -36,15 +38,19 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
     setLoadError("");
     try {
       const rs = await api.get(sourceUrl, { signal });
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
 
-      if (!Array.isArray(rs.data)) {
-        console.error("API không trả về mảng hợp lệ:", rs.data);
-        toast.error("Invalid API response format");
+      const posts = rs.data;
+      if (!Array.isArray(posts) || !posts.every((post) => (
+        typeof post?.id === "string" && post.id.length > 0 &&
+        typeof post.userId === "string" && post.userId.length > 0 &&
+        typeof post.content === "string"
+      ))) {
+        setLoadError("Unable to load posts.");
         return;
       }
 
-      const processedData = rs.data.map((post) => likes.merge("/api/v1/blogs/" + post.id + "/like", {
+      const processedData = posts.map((post) => likes.merge("/api/v1/blogs/" + post.id + "/like", {
         ...post,
         liked:
           Array.isArray(post.likedUserIds) && currentUserId
@@ -58,10 +64,10 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
       setData(processedData);
       onPostsLoaded?.(processedData);
     } catch (error) {
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
       setLoadError(apiErrorMessage(error, "Unable to load posts."));
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [currentUserId, likes, sourceUrl, onPostsLoaded]);
 
@@ -69,7 +75,7 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
     const controller = new AbortController();
     fetchPosts(controller.signal);
     return () => controller.abort();
-  }, [fetchPosts]);
+  }, [fetchPosts, loadAttempt]);
 
   const toggleExpand = (postId) => {
     setExpandedPosts((prev) => ({
@@ -142,7 +148,18 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
     <>
       <div className={style.layout}>
         {loading ? <p>Loading posts...</p> : loadError ? (
-          <div role="alert"><p>{loadError}</p><button onClick={() => fetchPosts()}>Try again</button></div>
+          <div role="alert">
+            <p>{loadError}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            >
+              Try again
+            </Button>
+          </div>
         ) : data.length > 0 ? (
           data.map((post) => {
             const isExpanded = !!expandedPosts[post.id];
