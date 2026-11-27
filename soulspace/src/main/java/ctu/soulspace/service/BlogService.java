@@ -15,7 +15,11 @@ import ctu.soulspace.repositories.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -277,6 +282,24 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
+    public FeedPage feedPage(UUID viewer, int pageSize, String cursor) {
+        if (pageSize < 1 || pageSize > 50) throw invalid("limit", "Use 1 to 50");
+        Limit limit = Limit.of(pageSize + 1);
+        FeedCursor before = cursor == null ? null : FeedCursor.decode(cursor);
+        List<Blog> rows =
+                before == null
+                        ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(limit)
+                        : blogs.findFeedBefore(before.createdAt(), before.id(), limit);
+        List<Blog> page = rows.subList(0, Math.min(pageSize, rows.size()));
+        String nextCursor = null;
+        if (rows.size() > pageSize) {
+            Blog last = page.getLast();
+            nextCursor = new FeedCursor(last.getCreatedAt(), last.getId()).encode();
+        }
+        return new FeedPage(responses(page, viewer), nextCursor);
+    }
+
+    @Transactional(readOnly = true)
     public List<BlogResponse> byAuthor(UUID author, UUID viewer, boolean includePrivate) {
         requireAuthor(author, viewer, includePrivate);
         return responses(
@@ -389,5 +412,32 @@ public class BlogService {
 
     private AppException invalid(String field, String message) {
         return new AppException(ErrorCode.VALIDATION_FAILED, Map.of(field, message));
+    }
+
+    public record FeedPage(List<BlogResponse> items, String nextCursor) {}
+
+    private record FeedCursor(Instant createdAt, UUID id) {
+        String encode() {
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString((createdAt + "|" + id).getBytes(StandardCharsets.UTF_8));
+        }
+
+        static FeedCursor decode(String value) {
+            try {
+                if (value.length() > 100) throw new IllegalArgumentException();
+                String decoded =
+                        new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
+                String[] parts = decoded.split("\\|", -1);
+                if (parts.length != 2 || parts[0].indexOf('-') != 4)
+                    throw new IllegalArgumentException();
+                FeedCursor cursor = new FeedCursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
+                if (!cursor.encode().equals(value)) throw new IllegalArgumentException();
+                return cursor;
+            } catch (IllegalArgumentException | DateTimeParseException invalid) {
+                throw new AppException(
+                        ErrorCode.VALIDATION_FAILED, Map.of("cursor", "Invalid cursor"));
+            }
+        }
     }
 }
