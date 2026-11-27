@@ -112,6 +112,23 @@ public class NotificationService {
                 .orElseThrow(() -> new AppException(ErrorCode.NOTIFICATION_NOT_FOUND));
     }
 
+    @Transactional
+    public ReadAllResult markAllRead(UUID recipient) {
+        int updated =
+                jdbc.sql(
+                                """
+                UPDATE notifications target
+                SET read_at = now()
+                WHERE target.read_at IS NULL
+                  AND target.id IN (SELECT n.id FROM notifications n
+                """
+                                        + VISIBLE
+                                        + "AND n.read_at IS NULL)")
+                        .param("recipient", recipient)
+                        .update();
+        return new ReadAllResult(updated);
+    }
+
     private static int limit(String value) {
         if (value == null) return DEFAULT_LIMIT;
         try {
@@ -168,4 +185,6 @@ public class NotificationService {
     public record Page(List<Item> items, String nextCursor, long unreadCount) {}
 
     public record ReadResult(UUID id, Instant readAt) {}
+
+    public record ReadAllResult(int updatedCount) {}
 }

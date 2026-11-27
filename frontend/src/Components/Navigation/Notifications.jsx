@@ -36,7 +36,7 @@ export default function Notifications() {
     const closeTimer = useRef(null);
     const navigate = useNavigate();
 
-    const load = useCallback(async (cursor) => {
+    const load = useCallback(async (cursor, preservePage = false) => {
         request.current?.abort();
         const controller = new AbortController();
         request.current = controller;
@@ -51,7 +51,7 @@ export default function Notifications() {
             setPage((current) => cursor ? {...data, items: [...current.items, ...data.items]} : data);
         } catch (failure) {
             if (controller.signal.aborted) return;
-            if (!cursor) setPage(EMPTY_PAGE);
+            if (!cursor && !preservePage) setPage(EMPTY_PAGE);
             setError(apiErrorMessage(failure, "Unable to load notifications."));
         } finally {
             if (!controller.signal.aborted) {
@@ -115,6 +115,28 @@ export default function Notifications() {
         }
     };
 
+    const markAll = async (event) => {
+        event.preventDefault();
+        if (request.current || !page.unreadCount) return;
+        const controller = new AbortController();
+        request.current = controller;
+        setMarking(true);
+        setError("");
+        try {
+            await api.patch(`${ENDPOINT}/read-all`, undefined, {signal: controller.signal});
+            if (controller.signal.aborted) return;
+            request.current = null;
+            await load(undefined, true);
+        } catch (failure) {
+            if (!controller.signal.aborted) setError(apiErrorMessage(failure, "Unable to mark notifications as read."));
+        } finally {
+            if (!controller.signal.aborted) {
+                if (request.current === controller) request.current = null;
+                setMarking(false);
+            }
+        }
+    };
+
     const {items, nextCursor, unreadCount} = page;
     const busy = loading || marking;
     const badge = unreadCount > 0 && (
@@ -159,8 +181,16 @@ export default function Notifications() {
                             </button>
                         </DropdownMenuItem>
                         <DropdownMenuLabel className="p-0 text-base">Notifications</DropdownMenuLabel>
+                        <DropdownMenuItem
+                            className="ml-auto cursor-pointer text-sm font-medium"
+                            disabled={busy || !unreadCount}
+                            onSelect={markAll}
+                        >
+                            Mark all as read
+                        </DropdownMenuItem>
                     </div>
                     <DropdownMenuSeparator/>
+                    {error && <p className="px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
                     {items.map((item) => (
                         <DropdownMenuItem key={item.id} disabled={busy} onSelect={(event) => select(event, item)}
                                           className={`my-1 cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 ${!item.readAt ? "bg-amber-50 text-stone-900 focus:bg-amber-100" : ""}`}>
@@ -174,7 +204,6 @@ export default function Notifications() {
                         </DropdownMenuItem>
                     ))}
                     {loading && <p className="px-3 py-2 text-sm" role="status">Loading notifications…</p>}
-                    {error && <p className="px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
                     {!items.length && !busy && !error && <p className="px-3 py-2 text-sm">No notifications yet.</p>}
                     {nextCursor && (
                         <DropdownMenuItem className="justify-center font-medium" disabled={busy} onSelect={(event) => {

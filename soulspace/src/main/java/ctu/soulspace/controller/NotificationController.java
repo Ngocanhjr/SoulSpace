@@ -38,4 +38,11 @@ public class NotificationController {
                 .cacheControl(CacheControl.noStore())
                 .body(notifications.markRead(UUID.fromString(principal.getName()), id));
     }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<NotificationService.ReadAllResult> markAllRead(Principal principal) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(notifications.markAllRead(UUID.fromString(principal.getName())));
+    }
 }
