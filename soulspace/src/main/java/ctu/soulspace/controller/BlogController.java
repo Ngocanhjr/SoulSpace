@@ -44,10 +44,13 @@ public class BlogController {
 
     @GetMapping("/api/v1/blogs/{author}/all")
     public ResponseEntity<List<BlogResponse>> own(
-            @PathVariable UUID author, Authentication authentication) {
+            @PathVariable UUID author,
+            @RequestParam(name = "q", defaultValue = "") String keyword,
+            @RequestParam(required = false) String published,
+            Authentication authentication) {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .body(blogs.byAuthor(author, viewer(authentication), true));
+                .body(blogs.own(author, viewer(authentication), keyword, published));
     }
 
     @GetMapping("/api/v1/blogs/{author}/blogs")
