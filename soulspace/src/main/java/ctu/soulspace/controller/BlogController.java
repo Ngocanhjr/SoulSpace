@@ -42,6 +42,16 @@ public class BlogController {
                 .body(blogs.feed(viewer(authentication)));
     }
 
+    @GetMapping(value = "/api/v1/soulspaces", params = "limit")
+    public ResponseEntity<BlogService.FeedPage> feedPage(
+            @RequestParam int limit,
+            @RequestParam(required = false) String cursor,
+            Authentication authentication) {
+        return ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .body(blogs.feedPage(viewer(authentication), limit, cursor));
+    }
+
     @GetMapping("/api/v1/blogs/{author}/all")
     public ResponseEntity<List<BlogResponse>> own(
             @PathVariable UUID author,
