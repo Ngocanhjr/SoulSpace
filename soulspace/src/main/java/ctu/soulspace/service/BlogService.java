@@ -278,13 +278,34 @@ public class BlogService {
 
     @Transactional(readOnly = true)
     public List<BlogResponse> byAuthor(UUID author, UUID viewer, boolean includePrivate) {
-        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
-        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
+        requireAuthor(author, viewer, includePrivate);
         return responses(
                 includePrivate
                         ? blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author)
                         : blogs.findByAuthorIdAndPublishedTrueOrderByCreatedAtDescIdDesc(author),
                 viewer);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BlogResponse> own(UUID author, UUID viewer, String requestedKeyword, String requestedPublished) {
+        requireAuthor(author, viewer, true);
+        String keyword = requestedKeyword.strip();
+        if (keyword.codePointCount(0, keyword.length()) > 200) {
+            throw invalid("q", "Use at most 200 characters");
+        }
+        if (requestedPublished != null && !Set.of("true", "false").contains(requestedPublished)) {
+            throw invalid("published", "Use true or false");
+        }
+        if (keyword.isEmpty() && requestedPublished == null) {
+            return responses(blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author), viewer);
+        }
+        Boolean published = requestedPublished == null ? null : Boolean.valueOf(requestedPublished);
+        return responses(blogs.findOwnMatching(author, keyword, published), viewer);
+    }
+
+    private void requireAuthor(UUID author, UUID viewer, boolean includePrivate) {
+        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
+        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
     }
 
     @Transactional(readOnly = true)
