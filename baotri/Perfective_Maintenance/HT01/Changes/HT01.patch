@@ -1,0 +1,314 @@
+From d5a447dca312ff34acc9ab62d755c362478c7603 Mon Sep 17 00:00:00 2001
+From: SoulSpace Maintenance <maintenance@invalid.example>
+Date: Fri, 27 Nov 2026 18:21:25 +0700
+Subject: [PATCH] HT01 Filter personal posts by content and visibility
+
+
+diff --git a/frontend/src/page/UserPage/UserPage.css b/frontend/src/page/UserPage/UserPage.css
+index 0b55a16..65fe1d9 100644
+--- a/frontend/src/page/UserPage/UserPage.css
++++ b/frontend/src/page/UserPage/UserPage.css
+@@ -22,6 +22,10 @@
+ .profile-tabs span { margin-left: 6px; color: #888; font-size: 12px; }
+ .profile-create { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #dedede; border-radius: 50%; }
+ .profile-posts { padding: 0 24px 20px; }
++.profile-post-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px 0; }
++.profile-post-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
++.profile-post-filters label:first-child { flex: 1 1 160px; }
++.profile-post-filters input, .profile-post-filters select { min-width: 0; height: 32px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 6px; background: white; }
+ .profile-post { padding: 24px 0; border-bottom: 1px solid #eaeaea; }
+ .profile-post-heading { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+ .profile-post-author { display: flex; gap: 10px; align-items: center; min-width: 0; }
+diff --git a/frontend/src/page/UserPage/UserPage.jsx b/frontend/src/page/UserPage/UserPage.jsx
+index 136e7fc..72cfd6d 100644
+--- a/frontend/src/page/UserPage/UserPage.jsx
++++ b/frontend/src/page/UserPage/UserPage.jsx
+@@ -47,6 +47,8 @@ import {
+ } from "../../Components/ui/alert-dialog";
+ import "./UserPage.css";
+ 
++const EMPTY_POST_FILTERS = { q: "", published: "" };
++
+ const MAX_IMAGES = 10;
+ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+ const MAX_CONTENT_LENGTH = 5_000;
+@@ -264,6 +266,11 @@ export default function UserPage() {
+   const [profile, setProfile] = useState(null);
+   const [methods, setMethods] = useState(null);
+   const [posts, setPosts] = useState([]);
++  const [draftFilters, setDraftFilters] = useState(EMPTY_POST_FILTERS);
++  const [postFilters, setPostFilters] = useState(EMPTY_POST_FILTERS);
++  const [postsLoading, setPostsLoading] = useState(true);
++  const [postsError, setPostsError] = useState("");
++  const [postsRevision, setPostsRevision] = useState(0);
+   const [shares, setShares] = useState([]);
+   const [errors, setErrors] = useState({});
+   const [loading, setLoading] = useState(true);
+@@ -292,6 +299,7 @@ export default function UserPage() {
+   const likes = useLikes(id, (path, next) =>
+     updatePost(path.split("/")[4], next),
+   );
++  const filtersActive = Boolean(postFilters.q || postFilters.published);
+ 
+   async function share(post) {
+     if (shareRequests.current.has(post.id)) return;
+@@ -323,18 +331,17 @@ export default function UserPage() {
+       setLoading(true);
+       const results = await Promise.allSettled([
+         api.get(`/api/v1/users/${id}`, { signal }),
+-        api.get(`/api/v1/blogs/${id}/all`, { signal }),
+         api.get(`/api/v1/users/${id}/shared-blogs`, { signal }),
+         api.get("/api/v1/auth/methods", { signal }),
+       ]);
+       if (signal?.aborted) return;
+       const nextErrors = {};
+-      const names = ["profile", "posts", "shares", "methods"];
+-      const setters = [setProfile, setPosts, setShares, setMethods];
++      const names = ["profile", "shares", "methods"];
++      const setters = [setProfile, setShares, setMethods];
+       results.forEach((result, index) => {
+         if (result.status === "fulfilled")
+           setters[index](
+-            index === 0 || index === 3
++            index !== 1
+               ? result.value.data
+               : result.value.data.map((post) => {
+                   const postId = post.blogId || post.id;
+@@ -366,6 +373,8 @@ export default function UserPage() {
+     setMethods(null);
+     setPosts([]);
+     setShares([]);
++    setDraftFilters(EMPTY_POST_FILTERS);
++    setPostFilters(EMPTY_POST_FILTERS);
+     setDialog(null);
+     setCommentPostId(null);
+     setCurrentPassword("");
+@@ -373,6 +382,38 @@ export default function UserPage() {
+     return () => controller.abort();
+   }, [id, ready, load]);
+ 
++  useEffect(() => {
++    if (!ready || !id) return;
++    const controller = new AbortController();
++    const { signal } = controller;
++    const read = likes.startRead();
++    setPostsLoading(true);
++    setPostsError("");
++    api
++      .get(`/api/v1/blogs/${id}/all`, {
++        signal,
++        params: {
++          q: postFilters.q || undefined,
++          published: postFilters.published || undefined,
++        },
++      })
++      .then(({ data }) => {
++        if (signal.aborted) return;
++        setPosts(data.map((post) => likes.merge(
++          `/api/v1/blogs/${post.id}/like`,
++          { ...post, liked: post.likedUserIds?.includes(id) || false },
++          read,
++        )));
++      })
++      .catch((failure) => {
++        if (!signal.aborted) setPostsError(apiErrorMessage(failure, "Unable to load your posts."));
++      })
++      .finally(() => {
++        if (!signal.aborted) setPostsLoading(false);
++      });
++    return () => controller.abort();
++  }, [id, ready, likes, postFilters, postsRevision]);
++
+   function closeDialog() {
+     if (busy) return;
+     setDialog(null);
+@@ -437,6 +478,7 @@ export default function UserPage() {
+     setPosts((current) =>
+       current.map((item) => (item.id === post.id ? post : item)),
+     );
++    if (filtersActive) setPostsRevision((value) => value + 1);
+     reloadShares();
+   }
+ 
+@@ -519,6 +561,7 @@ export default function UserPage() {
+             : item,
+         ),
+       );
++      if (filtersActive) setPostsRevision((value) => value + 1);
+       reloadShares();
+       toast.success(
+         data.published
+@@ -557,6 +600,8 @@ export default function UserPage() {
+ 
+   const sharedTab = tab === "shares";
+   const items = sharedTab ? shares : posts;
++  const contentLoading = loading || (!sharedTab && postsLoading);
++  const contentError = (sharedTab ? errors.shares : postsError) || errors.profile || errors.methods;
+   return (
+     <main className="profile-page">
+       <header className="profile-topbar">
+@@ -644,22 +689,60 @@ export default function UserPage() {
+       <section
+         className="profile-posts"
+         aria-label={sharedTab ? "Reposted posts" : "Your posts"}
+-        aria-busy={loading}
++        aria-busy={contentLoading}
+       >
+-        {(errors[tab] || errors.profile || errors.methods) && (
++        {!sharedTab && (
++          <form className="profile-post-filters" onSubmit={(event) => {
++            event.preventDefault();
++            setPostFilters({ ...draftFilters, q: draftFilters.q.trim() });
++          }}>
++            <label>
++              Search your posts
++              <input
++                type="search"
++                value={draftFilters.q}
++                maxLength={200}
++                onChange={(event) => setDraftFilters({ ...draftFilters, q: event.target.value })}
++              />
++            </label>
++            <label>
++              Visibility
++              <select
++                value={draftFilters.published}
++                onChange={(event) => setDraftFilters({ ...draftFilters, published: event.target.value })}
++              >
++                <option value="">All posts</option>
++                <option value="true">Public</option>
++                <option value="false">Only me</option>
++              </select>
++            </label>
++            <Button size="sm" type="submit" disabled={busy}>Apply filters</Button>
++            <Button size="sm" variant="outline" type="button" disabled={busy} onClick={() => {
++              setDraftFilters(EMPTY_POST_FILTERS);
++              setPostFilters(EMPTY_POST_FILTERS);
++            }}>Clear filters</Button>
++          </form>
++        )}
++        {contentError && (
+           <div className="profile-inline-error" role="alert">
+-            <p>{errors[tab] || errors.profile || errors.methods}</p>
+-            <Button variant="outline" onClick={() => load()} disabled={loading}>
++            <p>{contentError}</p>
++            <Button variant="outline" onClick={() => {
++              if (sharedTab || errors.profile || errors.methods) load();
++              if (!sharedTab && postsError) setPostsRevision((value) => value + 1);
++            }} disabled={contentLoading}>
+               Reload
+             </Button>
+           </div>
+         )}
+-        {loading && (
++        {contentLoading && (
+           <p role="status" className="profile-loading">
+             Loading…
+           </p>
+         )}
+-        {!items.length && !loading && !errors[tab] && (
++        {!items.length && !contentLoading && !contentError && !sharedTab && filtersActive && (
++          <div className="profile-empty"><h3>No matching posts</h3></div>
++        )}
++        {!items.length && !contentLoading && !contentError && (sharedTab || !filtersActive) && (
+           <div className="profile-empty">
+             <h3>{sharedTab ? "No reposts yet" : "Your story starts here"}</h3>
+             <p>
+@@ -674,7 +757,7 @@ export default function UserPage() {
+             </Button>
+           </div>
+         )}
+-        {items.map((post) => {
++        {(sharedTab || (!postsLoading && !postsError)) && items.map((post) => {
+           const postId = sharedTab ? post.blogId : post.id;
+           return (
+             <article className="profile-post" key={postId}>
+diff --git a/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java b/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
+index 42a6e4d..af15ba3 100644
+--- a/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
++++ b/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
+@@ -44,10 +44,13 @@ public class BlogController {
+ 
+     @GetMapping("/api/v1/blogs/{author}/all")
+     public ResponseEntity<List<BlogResponse>> own(
+-            @PathVariable UUID author, Authentication authentication) {
++            @PathVariable UUID author,
++            @RequestParam(name = "q", defaultValue = "") String keyword,
++            @RequestParam(required = false) String published,
++            Authentication authentication) {
+         return ResponseEntity.ok()
+                 .header("Cache-Control", "no-store")
+-                .body(blogs.byAuthor(author, viewer(authentication), true));
++                .body(blogs.own(author, viewer(authentication), keyword, published));
+     }
+ 
+     @GetMapping("/api/v1/blogs/{author}/blogs")
+diff --git a/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java b/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
+index 9eb2e7c..2bf1d9d 100644
+--- a/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
++++ b/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
+@@ -4,6 +4,7 @@ import ctu.soulspace.entities.Blog;
+ import java.util.List;
+ import java.util.UUID;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface BlogRepository extends JpaRepository<Blog, UUID> {
+     List<Blog> findByPublishedTrueOrderByCreatedAtDescIdDesc();
+@@ -11,4 +12,13 @@ public interface BlogRepository extends JpaRepository<Blog, UUID> {
+     List<Blog> findByAuthorIdOrderByCreatedAtDescIdDesc(UUID authorId);
+ 
+     List<Blog> findByAuthorIdAndPublishedTrueOrderByCreatedAtDescIdDesc(UUID authorId);
++
++    @Query("""
++            select b from Blog b
++            where b.authorId = :author
++              and b.published = coalesce(:published, b.published)
++              and (:keyword = '' or locate(lower(:keyword), lower(b.content)) > 0)
++            order by b.createdAt desc, b.id desc
++            """)
++    List<Blog> findOwnMatching(UUID author, String keyword, Boolean published);
+ }
+diff --git a/soulspace/src/main/java/ctu/soulspace/service/BlogService.java b/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
+index f3b2f5e..9da2fa2 100644
+--- a/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
++++ b/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
+@@ -278,8 +278,7 @@ public class BlogService {
+ 
+     @Transactional(readOnly = true)
+     public List<BlogResponse> byAuthor(UUID author, UUID viewer, boolean includePrivate) {
+-        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
+-        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
++        requireAuthor(author, viewer, includePrivate);
+         return responses(
+                 includePrivate
+                         ? blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author)
+@@ -287,6 +286,28 @@ public class BlogService {
+                 viewer);
+     }
+ 
++    @Transactional(readOnly = true)
++    public List<BlogResponse> own(UUID author, UUID viewer, String requestedKeyword, String requestedPublished) {
++        requireAuthor(author, viewer, true);
++        String keyword = requestedKeyword.strip();
++        if (keyword.codePointCount(0, keyword.length()) > 200) {
++            throw invalid("q", "Use at most 200 characters");
++        }
++        if (requestedPublished != null && !Set.of("true", "false").contains(requestedPublished)) {
++            throw invalid("published", "Use true or false");
++        }
++        if (keyword.isEmpty() && requestedPublished == null) {
++            return responses(blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author), viewer);
++        }
++        Boolean published = requestedPublished == null ? null : Boolean.valueOf(requestedPublished);
++        return responses(blogs.findOwnMatching(author, keyword, published), viewer);
++    }
++
++    private void requireAuthor(UUID author, UUID viewer, boolean includePrivate) {
++        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
++        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
++    }
++
+     @Transactional(readOnly = true)
+     public BlogResponse find(UUID id, UUID viewer) {
+         Blog blog =

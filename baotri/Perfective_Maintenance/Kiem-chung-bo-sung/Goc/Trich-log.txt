@@ -1,0 +1,31 @@
+backend-Goc.log
+2026-11-27T19:10:08.618+07:00  INFO 3208 --- [soulspace] [  restartedMain] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-11-27T19:10:18.471+07:00  INFO 3208 --- [soulspace] [  restartedMain] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18083 (http) with context path '/'
+2026-11-27T19:10:18.487+07:00  INFO 3208 --- [soulspace] [  restartedMain] ctu.soulspace.SoulspaceApplication       : Started SoulspaceApplication in 16.313 seconds (process running for 16.954)
+
+vite-Goc.log
+  VITE v7.2.6  ready in 1570 ms
+
+junit-Goc.log
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 27.82 s -- in ctu.soulspace.auth.GoogleSecurityTests
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.45 s -- in ctu.soulspace.auth.LocalAuthenticationTests
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 38.65 s -- in ctu.soulspace.blog.BlogApiTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.972 s -- in ctu.soulspace.blog.BlogCreationTransactionTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.129 s -- in ctu.soulspace.blog.GoogleIdentityTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.598 s -- in ctu.soulspace.blog.InteractionTransactionTests
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.31 s -- in ctu.soulspace.blog.ProfileApiTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.330 s -- in ctu.soulspace.service.GoogleServiceTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.171 s -- in ctu.soulspace.SoulspaceApplicationTests
+[INFO] Tests run: 76, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+node-r2-Goc.log
+tests 21
+pass 21
+fail 0
+skipped 0
+
+build-r2-Goc.log
+vite v7.2.6 building client environment for production...
+(!) Some chunks are larger than 500 kB after minification. Consider:
+built in 12.04s

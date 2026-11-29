@@ -1,0 +1,97 @@
+{
+  "commit": "132d353c1e40b52f6b355d1103dd35075b12b53b",
+  "browser_exit_code": 1,
+  "java": {
+    "exit_code": 0,
+    "database": "ss_pm_r2_java_tich_hop",
+    "tests": 76,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "class": "ctu.soulspace.auth.GoogleSecurityTests",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.auth.LocalAuthenticationTests",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.blog.BlogApiTests",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.blog.BlogCreationTransactionTests",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.blog.GoogleIdentityTests",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.blog.InteractionTransactionTests",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.blog.ProfileApiTests",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.service.GoogleServiceTests",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      },
+      {
+        "class": "ctu.soulspace.SoulspaceApplicationTests",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_methods": []
+      }
+    ]
+  },
+  "frontend": {
+    "exit_code": 0,
+    "node": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0
+    },
+    "vite_build": "built in 12.03s"
+  },
+  "bridge_retry_exit_code": 0
+}

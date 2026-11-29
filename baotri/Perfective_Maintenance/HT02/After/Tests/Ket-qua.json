@@ -1,0 +1,47 @@
+{
+  "giai_đoạn": "After",
+  "môi_trường": {
+    "Chromium": "153.0.8010.12",
+    "viewport": "1440 × 960",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "server": "http://127.0.0.1:18083",
+    "frontend": "http://127.0.0.1:15173"
+  },
+  "ca": [
+    {
+      "mã": "HT02-01",
+      "trạng thái": "Đạt",
+      "quan sát": "Số thẻ tích lũy 10, 20, 23. Nút biến mất khi hết bài."
+    },
+    {
+      "mã": "HT02-02",
+      "trạng thái": "Đạt",
+      "quan sát": "API trả 10/10/3. Cùng thời điểm tạo, 23 UUID duy nhất theo thứ tự giảm dần. Không thấy bài riêng tư."
+    },
+    {
+      "mã": "HT02-03",
+      "trạng thái": "Đạt",
+      "quan sát": "Feed không truyền limit và hồ sơ công khai tiếp tục nhận mảng. Hồ sơ B hiển thị 1 bài."
+    },
+    {
+      "mã": "HT02-04",
+      "trạng thái": "Đạt",
+      "quan sát": "0 bài trả mảng rỗng; 20 bài trả 10/10 và dừng. Giới hạn 0, 51, chuỗi không phải số và cursor lỗi trả 400."
+    },
+    {
+      "mã": "HT02-05",
+      "trạng thái": "Đạt",
+      "quan sát": "Ngắt một request tải thêm tại trình duyệt. Hai lần bấm liên tiếp chỉ bắt đầu một lượt. 10 bài cũ vẫn còn; thử lại nhận đúng 10 bài mới."
+    },
+    {
+      "mã": "HT02-RG",
+      "trạng thái": "Đạt",
+      "quan sát": "Đăng nhập, xem hồ sơ, thích, bình luận và đăng lại đều chạy trên API thật với bài demo được nạp trước."
+    },
+    {
+      "mã": "HT02-CREATE",
+      "trạng thái": "Không đạt",
+      "quan sát": "POST /api/v1/blogs: HTTP 500, expected 200"
+    }
+  ]
+}

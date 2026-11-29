@@ -1,0 +1,26 @@
+{
+  "git_head": "b60ea214533b53925e416441c89b9bd0b6d91c61",
+  "git_blob_by_path": {
+    "frontend/src/page/PostPage/PostPage.jsx": "b026540c6cff0bd8a91c5fca868316c85292a78a",
+    "frontend/src/page/PostDetailPage/PostDetailPage.jsx": "9f3d7971ab71348fdacf1c5c830856bf359c9b73",
+    "frontend/src/Components/ListPost/ListPost.jsx": "4a0a297ce7d7afffd5f106b75a2e48dd323eea5f"
+  },
+  "browser": "Chromium 156.0.8078.4",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "mode": "controlled HTTP with real Vite frontend",
+  "test": "TC-C02-03",
+  "phase": "After",
+  "status": "PASS",
+  "duration_seconds": 0.797,
+  "observed": {
+    "failure": 500,
+    "state": "Unable to load post details.",
+    "retry": true
+  },
+  "screenshots": [
+    "TC-C02-03_After.png"
+  ]
+}

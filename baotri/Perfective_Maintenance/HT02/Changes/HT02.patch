@@ -1,0 +1,278 @@
+From 64a49d18adba8377556fa1df7a571993108c104d Mon Sep 17 00:00:00 2001
+From: SoulSpace Maintenance <maintenance@invalid.example>
+Date: Fri, 27 Nov 2026 18:26:06 +0700
+Subject: [PATCH] HT02 Paginate the home feed with a cursor
+
+
+diff --git a/frontend/src/Components/ListPost/ListPost.jsx b/frontend/src/Components/ListPost/ListPost.jsx
+index 4a0a297..96a3198 100644
+--- a/frontend/src/Components/ListPost/ListPost.jsx
++++ b/frontend/src/Components/ListPost/ListPost.jsx
+@@ -12,13 +12,17 @@ import { toggleShare } from "../../config/shares";
+ import RepostIcon from "../RepostIcon";
+ const CONTENT_PREVIEW_LENGTH = 220;
+ 
+-export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded }) {
++export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false }) {
+   const [data, setData] = useState([]);
+   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
+   const [selectedPostId, setSelectedPostId] = useState(null);
+   const [expandedPosts, setExpandedPosts] = useState({});
+   const [loading, setLoading] = useState(true);
+   const [loadError, setLoadError] = useState("");
++  const [nextCursor, setNextCursor] = useState(null);
++  const [loadingMore, setLoadingMore] = useState(false);
++  const [moreError, setMoreError] = useState("");
++  const activeRequest = useRef(null);
+ 
+   const { user } = useAuth();
+   const currentUserId = user?.id || "";
+@@ -30,21 +34,27 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
+     setData((rows) => rows.map((post) => path === "/api/v1/blogs/" + post.id + "/like" ? { ...post, ...next } : post));
+   });
+ 
+-  const fetchPosts = useCallback(async (signal) => {
++  const fetchPosts = useCallback(async (cursor = null) => {
++    if (activeRequest.current) return;
++    const controller = new AbortController();
++    activeRequest.current = controller;
++    const { signal } = controller;
++    const setPending = cursor ? setLoadingMore : setLoading;
++    const setError = cursor ? setMoreError : setLoadError;
+     const read = likes.startRead();
+-    setLoading(true);
+-    setLoadError("");
++    setPending(true);
++    setError("");
+     try {
+-      const rs = await api.get(sourceUrl, { signal });
+-      if (signal?.aborted) return;
++      const { data: payload } = await api.get(sourceUrl, {
++        signal,
++        params: paginated ? { limit: 10, cursor: cursor ?? undefined } : undefined,
++      });
++      if (signal.aborted) return;
+ 
+-      if (!Array.isArray(rs.data)) {
+-        console.error("API không trả về mảng hợp lệ:", rs.data);
+-        toast.error("Invalid API response format");
+-        return;
+-      }
++      const rows = paginated ? payload?.items : payload;
++      if (!Array.isArray(rows)) throw new Error("Invalid API response format");
+ 
+-      const processedData = rs.data.map((post) => likes.merge("/api/v1/blogs/" + post.id + "/like", {
++      const processedData = rows.map((post) => likes.merge("/api/v1/blogs/" + post.id + "/like", {
+         ...post,
+         liked:
+           Array.isArray(post.likedUserIds) && currentUserId
+@@ -55,20 +65,36 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
+         sharesCount: post.sharesCount || 0,
+       }, read));
+ 
+-      setData(processedData);
+-      onPostsLoaded?.(processedData);
++      if (cursor) {
++        setData((current) => {
++          const ids = new Set(current.map((post) => post.id));
++          return [...current, ...processedData.filter((post) => !ids.has(post.id))];
++        });
++      } else {
++        setData(processedData);
++        onPostsLoaded?.(processedData);
++      }
++      setNextCursor(paginated ? payload.nextCursor : null);
+     } catch (error) {
+-      if (signal?.aborted) return;
+-      setLoadError(apiErrorMessage(error, "Unable to load posts."));
++      if (signal.aborted) return;
++      setError(apiErrorMessage(error, cursor ? "Unable to load more posts." : "Unable to load posts."));
+     } finally {
+-      if (!signal?.aborted) setLoading(false);
++      if (activeRequest.current === controller) {
++        activeRequest.current = null;
++        setPending(false);
++      }
+     }
+-  }, [currentUserId, likes, sourceUrl, onPostsLoaded]);
++  }, [currentUserId, likes, sourceUrl, onPostsLoaded, paginated]);
+ 
+   useEffect(() => {
+-    const controller = new AbortController();
+-    fetchPosts(controller.signal);
+-    return () => controller.abort();
++    setNextCursor(null);
++    setLoadingMore(false);
++    setMoreError("");
++    fetchPosts();
++    return () => {
++      activeRequest.current?.abort();
++      activeRequest.current = null;
++    };
+   }, [fetchPosts]);
+ 
+   const toggleExpand = (postId) => {
+@@ -249,6 +275,19 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
+             </span>
+           </center>
+         )}
++        {!loading && nextCursor && (
++          <div className={style.readMoreWrapper}>
++            {moreError && <p role="alert">{moreError}</p>}
++            <button
++              type="button"
++              className={style.readMoreBtn}
++              disabled={loadingMore}
++              onClick={() => fetchPosts(nextCursor)}
++            >
++              {loadingMore ? "Loading more…" : "Load more"}
++            </button>
++          </div>
++        )}
+       </div>
+ 
+       {isCommentPopupOpen && (
+diff --git a/frontend/src/page/HomePage/HomePage.jsx b/frontend/src/page/HomePage/HomePage.jsx
+index ea6a126..47ad769 100644
+--- a/frontend/src/page/HomePage/HomePage.jsx
++++ b/frontend/src/page/HomePage/HomePage.jsx
+@@ -1,5 +1,5 @@
+ import ListPost from "../../Components/ListPost/ListPost";
+ 
+ export default function HomePage() {
+-  return <ListPost />;
++  return <ListPost paginated />;
+ }
+diff --git a/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java b/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
+index 42a6e4d..800b1e3 100644
+--- a/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
++++ b/soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
+@@ -42,6 +42,16 @@ public class BlogController {
+                 .body(blogs.feed(viewer(authentication)));
+     }
+ 
++    @GetMapping(value = "/api/v1/soulspaces", params = "limit")
++    public ResponseEntity<BlogService.FeedPage> feedPage(
++            @RequestParam int limit,
++            @RequestParam(required = false) String cursor,
++            Authentication authentication) {
++        return ResponseEntity.ok()
++                .header("Cache-Control", "no-store")
++                .body(blogs.feedPage(viewer(authentication), limit, cursor));
++    }
++
+     @GetMapping("/api/v1/blogs/{author}/all")
+     public ResponseEntity<List<BlogResponse>> own(
+             @PathVariable UUID author, Authentication authentication) {
+diff --git a/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java b/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
+index 9eb2e7c..e51e4a1 100644
+--- a/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
++++ b/soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
+@@ -1,13 +1,26 @@
+ package ctu.soulspace.repositories;
+ 
+ import ctu.soulspace.entities.Blog;
++import java.time.Instant;
+ import java.util.List;
+ import java.util.UUID;
++import org.springframework.data.domain.Limit;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface BlogRepository extends JpaRepository<Blog, UUID> {
+     List<Blog> findByPublishedTrueOrderByCreatedAtDescIdDesc();
+ 
++    List<Blog> findByPublishedTrueOrderByCreatedAtDescIdDesc(Limit limit);
++
++    @Query("""
++            select b from Blog b
++            where b.published = true
++              and (b.createdAt < :createdAt or (b.createdAt = :createdAt and b.id < :id))
++            order by b.createdAt desc, b.id desc
++            """)
++    List<Blog> findFeedBefore(Instant createdAt, UUID id, Limit limit);
++
+     List<Blog> findByAuthorIdOrderByCreatedAtDescIdDesc(UUID authorId);
+ 
+     List<Blog> findByAuthorIdAndPublishedTrueOrderByCreatedAtDescIdDesc(UUID authorId);
+diff --git a/soulspace/src/main/java/ctu/soulspace/service/BlogService.java b/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
+index f3b2f5e..24324c3 100644
+--- a/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
++++ b/soulspace/src/main/java/ctu/soulspace/service/BlogService.java
+@@ -15,7 +15,11 @@ import ctu.soulspace.repositories.UserRepository;
+ import jakarta.persistence.EntityManager;
+ import jakarta.persistence.LockModeType;
+ import jakarta.persistence.PersistenceContext;
++import java.nio.charset.StandardCharsets;
++import java.time.Instant;
++import java.time.format.DateTimeParseException;
+ import java.util.ArrayList;
++import java.util.Base64;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -25,6 +29,7 @@ import java.util.function.Function;
+ import java.util.stream.Collectors;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
++import org.springframework.data.domain.Limit;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.PlatformTransactionManager;
+ import org.springframework.transaction.annotation.Transactional;
+@@ -276,6 +281,24 @@ public class BlogService {
+         return responses(blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(), viewer);
+     }
+ 
++    @Transactional(readOnly = true)
++    public FeedPage feedPage(UUID viewer, int pageSize, String cursor) {
++        if (pageSize < 1 || pageSize > 50) throw invalid("limit", "Use 1 to 50");
++        Limit limit = Limit.of(pageSize + 1);
++        FeedCursor before = cursor == null ? null : FeedCursor.decode(cursor);
++        List<Blog> rows =
++                before == null
++                        ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(limit)
++                        : blogs.findFeedBefore(before.createdAt(), before.id(), limit);
++        List<Blog> page = rows.subList(0, Math.min(pageSize, rows.size()));
++        String nextCursor = null;
++        if (rows.size() > pageSize) {
++            Blog last = page.getLast();
++            nextCursor = new FeedCursor(last.getCreatedAt(), last.getId()).encode();
++        }
++        return new FeedPage(responses(page, viewer), nextCursor);
++    }
++
+     @Transactional(readOnly = true)
+     public List<BlogResponse> byAuthor(UUID author, UUID viewer, boolean includePrivate) {
+         if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
+@@ -369,4 +392,31 @@ public class BlogService {
+     private AppException invalid(String field, String message) {
+         return new AppException(ErrorCode.VALIDATION_FAILED, Map.of(field, message));
+     }
++
++    public record FeedPage(List<BlogResponse> items, String nextCursor) {}
++
++    private record FeedCursor(Instant createdAt, UUID id) {
++        String encode() {
++            return Base64.getUrlEncoder()
++                    .withoutPadding()
++                    .encodeToString((createdAt + "|" + id).getBytes(StandardCharsets.UTF_8));
++        }
++
++        static FeedCursor decode(String value) {
++            try {
++                if (value.length() > 100) throw new IllegalArgumentException();
++                String decoded =
++                        new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
++                String[] parts = decoded.split("\\|", -1);
++                if (parts.length != 2 || parts[0].indexOf('-') != 4)
++                    throw new IllegalArgumentException();
++                FeedCursor cursor = new FeedCursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
++                if (!cursor.encode().equals(value)) throw new IllegalArgumentException();
++                return cursor;
++            } catch (IllegalArgumentException | DateTimeParseException invalid) {
++                throw new AppException(
++                        ErrorCode.VALIDATION_FAILED, Map.of("cursor", "Invalid cursor"));
++            }
++        }
++    }
+ }

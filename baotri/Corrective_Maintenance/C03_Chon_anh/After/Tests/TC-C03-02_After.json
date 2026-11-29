@@ -1,0 +1,40 @@
+{
+  "git_head": "959ceccd1b5cbbe299baeac1a7943a76526bb8c0",
+  "git_blob_by_path": {
+    "frontend/src/page/PostPage/PostPage.jsx": "b026540c6cff0bd8a91c5fca868316c85292a78a",
+    "frontend/src/page/PostDetailPage/PostDetailPage.jsx": "2ac3b35d4212762f69e8997b2a51e3f914b7d12d",
+    "frontend/src/Components/ListPost/ListPost.jsx": "4a0a297ce7d7afffd5f106b75a2e48dd323eea5f"
+  },
+  "browser": "Chromium 156.0.8078.4",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "mode": "controlled HTTP with real Vite frontend",
+  "test": "TC-C03-02",
+  "phase": "After",
+  "status": "PASS",
+  "duration_seconds": 1.297,
+  "observed": {
+    "batch_sizes": [
+      5,
+      5
+    ],
+    "preview_widths": [
+      112,
+      122,
+      132,
+      142,
+      152,
+      162,
+      172,
+      182,
+      192,
+      202
+    ],
+    "error_visible": false
+  },
+  "screenshots": [
+    "TC-C03-02_After.png"
+  ]
+}

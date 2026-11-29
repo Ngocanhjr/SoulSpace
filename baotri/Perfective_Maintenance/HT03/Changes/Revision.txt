@@ -1,0 +1,8 @@
+Trước: 959ceccd1b5cbbe299baeac1a7943a76526bb8c0
+Nhánh: codex/perfective-ht03
+Sau: 9e9e90d4a05e0337c2a0871c9ce53c2237f06d6c
+Patch SHA-256: C733711F65472E212A8B0C5AFACAFBB1C035C5AEB9C990AEE5C1A816765A9393
+Tệp thay đổi:
+frontend/src/Components/Navigation/Notifications.jsx
+soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java
+soulspace/src/main/java/ctu/soulspace/service/NotificationService.java

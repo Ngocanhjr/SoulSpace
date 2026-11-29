@@ -1,0 +1,31 @@
+backend-Tich-hop.log
+2026-11-27T19:26:36.953+07:00  INFO 26500 --- [soulspace] [  restartedMain] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-11-27T19:26:43.233+07:00  INFO 26500 --- [soulspace] [  restartedMain] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18083 (http) with context path '/'
+2026-11-27T19:26:43.246+07:00  INFO 26500 --- [soulspace] [  restartedMain] ctu.soulspace.SoulspaceApplication       : Started SoulspaceApplication in 11.669 seconds (process running for 12.712)
+
+vite-Tich-hop.log
+  VITE v7.2.6  ready in 1413 ms
+
+junit-Tich-hop.log
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.80 s -- in ctu.soulspace.auth.GoogleSecurityTests
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.77 s -- in ctu.soulspace.auth.LocalAuthenticationTests
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 42.82 s -- in ctu.soulspace.blog.BlogApiTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.695 s -- in ctu.soulspace.blog.BlogCreationTransactionTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.35 s -- in ctu.soulspace.blog.GoogleIdentityTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.658 s -- in ctu.soulspace.blog.InteractionTransactionTests
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.85 s -- in ctu.soulspace.blog.ProfileApiTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.653 s -- in ctu.soulspace.service.GoogleServiceTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.183 s -- in ctu.soulspace.SoulspaceApplicationTests
+[INFO] Tests run: 76, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+node-r2-Tich-hop.log
+tests 21
+pass 21
+fail 0
+skipped 0
+
+build-r2-Tich-hop.log
+vite v7.2.6 building client environment for production...
+(!) Some chunks are larger than 500 kB after minification. Consider:
+built in 12.03s

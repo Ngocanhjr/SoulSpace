@@ -1,0 +1,43 @@
+{
+  "git_head": "959ceccd1b5cbbe299baeac1a7943a76526bb8c0",
+  "git_blob_by_path": {
+    "frontend/src/page/PostPage/PostPage.jsx": "b026540c6cff0bd8a91c5fca868316c85292a78a",
+    "frontend/src/page/PostDetailPage/PostDetailPage.jsx": "2ac3b35d4212762f69e8997b2a51e3f914b7d12d",
+    "frontend/src/Components/ListPost/ListPost.jsx": "4a0a297ce7d7afffd5f106b75a2e48dd323eea5f"
+  },
+  "browser": "Chromium 156.0.8078.4",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "mode": "isolated Spring Boot and PostgreSQL; mocked cloud storage, test database queue fixture, selected browser faults",
+  "test": "TC-C03-05-LIVE",
+  "phase": "After",
+  "status": "PASS",
+  "duration_seconds": 8.141,
+  "observed": {
+    "post_id": "01a21dda-ebf9-7c21-905d-d15334322c9e",
+    "http_status": 200,
+    "multipart_names": [
+      "A.png",
+      "B.png"
+    ],
+    "draft_widths": [
+      112,
+      122
+    ],
+    "reloaded_widths": [
+      112,
+      122
+    ],
+    "reloaded_count": 2,
+    "media_sha256": [
+      "314aada72c6dd4db30ba1e52212081a97d4a7a385e6f243a89b00c872c442aea",
+      "97df28bbb0f471125ba29835093067029fe2dccea1f4a9a5b8fe255aa5a72c70"
+    ]
+  },
+  "screenshots": [
+    "TC-C03-05-LIVE_After_draft.png",
+    "TC-C03-05-LIVE_After_reloaded.png"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "start": "2026-11-26T23:44:07+07:00",
+  "end": "2026-11-26T23:44:25+07:00",
+  "git": "ed2f69c0c475ec09e8bd5daa9245206b656663d4",
+  "database": "soulspace_pm_audit_20261126234405",
+  "source": "git archive; Spring Boot test / MockMvc / PostgreSQL; Cloudinary mock",
+  "worker_enabled": false,
+  "migration": [
+    "1|t",
+    "2|t",
+    "3|t",
+    "4|t",
+    "5|t"
+  ],
+  "return_code": 0,
+  "case_results": [
+    {
+      "name": "interactionsRejectPrivateAccessSpoofingInvalidTypesAndCrossBlogReplies",
+      "seconds": "1.053",
+      "result": "passed"
+    },
+    {
+      "name": "editingAndSoftDeletionPreserveRepliesVersionAndCounters",
+      "seconds": "0.457",
+      "result": "passed"
+    },
+    {
+      "name": "commentsRepliesAndNotificationsCommitTogetherWithoutDepthLimit",
+      "seconds": "0.448",
+      "result": "passed"
+    }
+  ],
+  "maven_summary": [
+    "[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.778 s -- in ctu.soulspace.blog.BlogApiTests",
+    "[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0",
+    "[INFO] BUILD SUCCESS"
+  ],
+  "raw_log": "audit-20261126\\comments-20261126234405\\maven.log"
+}

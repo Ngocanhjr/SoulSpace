@@ -1,0 +1,3 @@
+HT01 git apply --check --cached against 959cecc: exit 0
+HT02 git apply --check --cached against 959cecc: exit 0
+HT03 git apply --check --cached against 959cecc: exit 0

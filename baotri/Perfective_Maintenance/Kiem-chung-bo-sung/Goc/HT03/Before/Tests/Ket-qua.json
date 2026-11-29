@@ -1,0 +1,42 @@
+{
+  "giai_đoạn": "Before",
+  "môi_trường": {
+    "Chromium": "153.0.8010.12",
+    "viewport": "1440 × 960",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "server": "http://127.0.0.1:18083",
+    "frontend": "http://127.0.0.1:15173"
+  },
+  "ca": [
+    {
+      "mã": "HT03-01",
+      "trạng thái": "Chưa hỗ trợ",
+      "quan sát": "Menu không có lệnh hàng loạt. Chọn một thông báo chưa đọc làm badge 23 giảm còn 22 và mở bài."
+    },
+    {
+      "mã": "HT03-02",
+      "trạng thái": "Chưa hỗ trợ",
+      "quan sát": "Sau lệnh từng mục, còn 22 chưa đọc, gồm cả 4 mục chưa tải. B có 1."
+    },
+    {
+      "mã": "HT03-03",
+      "trạng thái": "Chưa hỗ trợ",
+      "quan sát": "Bản gốc chưa có lệnh hàng loạt."
+    },
+    {
+      "mã": "HT03-04",
+      "trạng thái": "Chưa hỗ trợ",
+      "quan sát": "Bản gốc chưa có thao tác để thử lỗi truyền tải."
+    },
+    {
+      "mã": "HT03-RG",
+      "trạng thái": "Đạt",
+      "quan sát": "Đăng nhập, xem hồ sơ, thích, bình luận và đăng lại đều chạy trên API thật với bài demo được nạp trước."
+    },
+    {
+      "mã": "HT03-CREATE",
+      "trạng thái": "Đạt",
+      "quan sát": "Tạo và xóa bài qua API trả HTTP 200."
+    }
+  ]
+}

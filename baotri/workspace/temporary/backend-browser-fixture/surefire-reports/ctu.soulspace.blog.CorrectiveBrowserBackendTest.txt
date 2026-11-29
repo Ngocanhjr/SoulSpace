@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: ctu.soulspace.blog.CorrectiveBrowserBackendTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 427.2 s -- in ctu.soulspace.blog.CorrectiveBrowserBackendTest

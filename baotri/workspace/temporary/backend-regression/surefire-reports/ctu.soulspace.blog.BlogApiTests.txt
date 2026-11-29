@@ -1,0 +1,129 @@
+-------------------------------------------------------------------------------
+Test set: ctu.soulspace.blog.BlogApiTests
+-------------------------------------------------------------------------------
+Tests run: 18, Failures: 14, Errors: 0, Skipped: 0, Time elapsed: 24.51 s <<< FAILURE! -- in ctu.soulspace.blog.BlogApiTests
+ctu.soulspace.blog.BlogApiTests.interactionsRejectPrivateAccessSpoofingInvalidTypesAndCrossBlogReplies -- Time elapsed: 1.230 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.interactionsRejectPrivateAccessSpoofingInvalidTypesAndCrossBlogReplies(BlogApiTests.java:446)
+
+ctu.soulspace.blog.BlogApiTests.editingAndSoftDeletionPreserveRepliesVersionAndCounters -- Time elapsed: 0.562 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.editingAndSoftDeletionPreserveRepliesVersionAndCounters(BlogApiTests.java:390)
+
+ctu.soulspace.blog.BlogApiTests.privateImageCannotBeOpenedByGuestOrAnotherUserEvenWithItsUrl -- Time elapsed: 0.805 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.privateImageCannotBeOpenedByGuestOrAnotherUserEvenWithItsUrl(BlogApiTests.java:181)
+
+ctu.soulspace.blog.BlogApiTests.sharesUseProceduresLiveContentPrivacyAndIdempotentUnshare -- Time elapsed: 0.776 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.sharesUseProceduresLiveContentPrivacyAndIdempotentUnshare(BlogApiTests.java:497)
+
+ctu.soulspace.blog.BlogApiTests.repeatedLikesUseTriggerCountersWithoutChangingCommentVersionOrBlogTimestamp -- Time elapsed: 0.379 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.repeatedLikesUseTriggerCountersWithoutChangingCommentVersionOrBlogTimestamp(BlogApiTests.java:611)
+
+ctu.soulspace.blog.BlogApiTests.shareStateIsViewerSpecificAcrossFeedProfilesAndReloadedDetail -- Time elapsed: 0.393 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.shareStateIsViewerSpecificAcrossFeedProfilesAndReloadedDetail(BlogApiTests.java:551)
+
+ctu.soulspace.blog.BlogApiTests.concurrentDuplicateSharesOnlyCommitOnce -- Time elapsed: 0.532 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.concurrentDuplicateSharesOnlyCommitOnce(BlogApiTests.java:732)
+
+ctu.soulspace.blog.BlogApiTests.concurrentCommentLikeAndDeletionLeaveNoLikesOnThePlaceholder -- Time elapsed: 0.390 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.concurrentCommentLikeAndDeletionLeaveNoLikesOnThePlaceholder(BlogApiTests.java:763)
+
+ctu.soulspace.blog.BlogApiTests.cleanupUsesDatabaseLeaseAndStopsAfterFiveFailedAttempts -- Time elapsed: 0.323 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.cleanupUsesDatabaseLeaseAndStopsAfterFiveFailedAttempts(BlogApiTests.java:298)
+
+ctu.soulspace.blog.BlogApiTests.providerFailureKeepsTextButDoesNotCreateEmptyImageOnlyPost -- Time elapsed: 0.320 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.providerFailureKeepsTextButDoesNotCreateEmptyImageOnlyPost(BlogApiTests.java:218)
+
+ctu.soulspace.blog.BlogApiTests.listsAndMarksOnlyVisibleNotificationsForTheSessionRecipient -- Time elapsed: 0.485 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.listsAndMarksOnlyVisibleNotificationsForTheSessionRecipient(BlogApiTests.java:653)
+
+ctu.soulspace.blog.BlogApiTests.commentsRepliesAndNotificationsCommitTogetherWithoutDepthLimit -- Time elapsed: 0.421 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.commentsRepliesAndNotificationsCommitTogetherWithoutDepthLimit(BlogApiTests.java:334)
+
+ctu.soulspace.blog.BlogApiTests.textPostsRespectFeedOwnProfileAndPrivateDetailPermissions -- Time elapsed: 0.411 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.textPostsRespectFeedOwnProfileAndPrivateDetailPermissions(BlogApiTests.java:98)
+
+ctu.soulspace.blog.BlogApiTests.defaultAvatarIsSharedAcrossSessionProfileBlogsCommentsAndShares -- Time elapsed: 0.551 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<500>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
+	at ctu.soulspace.blog.BlogApiTests.create(BlogApiTests.java:972)
+	at ctu.soulspace.blog.BlogApiTests.defaultAvatarIsSharedAcrossSessionProfileBlogsCommentsAndShares(BlogApiTests.java:894)
+

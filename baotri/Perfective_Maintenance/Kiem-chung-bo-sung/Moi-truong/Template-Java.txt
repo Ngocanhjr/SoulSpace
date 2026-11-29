@@ -1,0 +1,93 @@
+Clean Java database template. Raw control cloned before bootstrap.
+
+     database      |                                                            server                                                            
+-------------------+------------------------------------------------------------------------------------------------------------------------------
+ ss_pm_r2_template | PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+ version |       description       |  checksum   | success 
+---------+-------------------------+-------------+---------
+ 1       | core schema             |  -258347287 | t
+ 2       | query indexes           |   193303143 | t
+ 3       | counters and invariants | -2063566751 | t
+ 4       | interaction procedures  | -1921116240 | t
+ 5       | read views              |  -864819159 | t
+(5 rows)
+
+ blogs | jobs 
+-------+------
+ blogs | 
+(1 row)
+
+ extname | extversion 
+---------+------------
+ plpgsql | 1.0
+(1 row)
+
+ tablename |     tableowner     
+-----------+--------------------
+ blogs     | soulspace_migrator
+(1 row)
+
+ runtime_can_create 
+--------------------
+ f
+(1 row)
+
+ runtime_can_enqueue 
+---------------------
+(0 rows)
+
+
+Bootstrap SHA-256: e601b51d2b2ec23f83ec79a9133777f1be87f53c59d3f97df310ae8ec997a462
+BEGIN
+CREATE EXTENSION
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+GRANT
+COMMIT
+
+     database      |                                                            server                                                            
+-------------------+------------------------------------------------------------------------------------------------------------------------------
+ ss_pm_r2_template | PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+ version |       description       |  checksum   | success 
+---------+-------------------------+-------------+---------
+ 1       | core schema             |  -258347287 | t
+ 2       | query indexes           |   193303143 | t
+ 3       | counters and invariants | -2063566751 | t
+ 4       | interaction procedures  | -1921116240 | t
+ 5       | read views              |  -864819159 | t
+(5 rows)
+
+ blogs |        jobs         
+-------+---------------------
+ blogs | blog_embedding_jobs
+(1 row)
+
+ extname | extversion 
+---------+------------
+ plpgsql | 1.0
+ vector  | 0.8.7
+(2 rows)
+
+      tablename      |     tableowner     
+---------------------+--------------------
+ blog_embedding_jobs | soulspace_migrator
+ blog_embeddings     | soulspace_migrator
+ blogs               | soulspace_migrator
+(3 rows)
+
+ runtime_can_create 
+--------------------
+ f
+(1 row)
+
+ runtime_can_enqueue 
+---------------------
+ t
+(1 row)
+
