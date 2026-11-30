@@ -200,7 +200,7 @@ def detail_success(page, base_url, capture, detail_route=DETAIL_ROUTE):
 def search_detail_success(page, base_url, capture):
     return detail_success(page, base_url, capture, f"/#/search/post/{POST_ID}")
 
-
+#Tái hiện lỗi
 def feed_failure(page, base_url, capture, payload, recover=False, malformed_row=False):
     current_payload = payload
     route_response(page, FEED_PATH, lambda: (200, current_payload))
