@@ -11,6 +11,7 @@ import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -18,6 +19,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -116,6 +119,14 @@ public class SecurityConfig {
                                 authorize
                                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
+                                        .requestMatchers("/api/v1/admin/topic-classification/**")
+                                        .access((auth, request) -> {
+                                            var principal = auth.get();
+                                            boolean admin = principal != null && principal.isAuthenticated()
+                                                    && !(principal instanceof AnonymousAuthenticationToken)
+                                                    && users.isTopicAdmin(UUID.fromString(principal.getName()));
+                                            return new AuthorizationDecision(admin);
+                                        })
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/v1/auth/csrf",

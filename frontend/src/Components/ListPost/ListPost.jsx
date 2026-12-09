@@ -13,7 +13,7 @@ import { toggleShare } from "../../config/shares";
 import RepostIcon from "../RepostIcon";
 const CONTENT_PREVIEW_LENGTH = 220;
 
-export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false }) {
+export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false, children }) {
   const [data, setData] = useState([]);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState(null);
@@ -180,6 +180,7 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
   return (
     <>
       <div className={style.layout}>
+        {children}
         {loading ? <p>Loading posts...</p> : loadError ? (
           <div role="alert">
             <p>{loadError}</p>

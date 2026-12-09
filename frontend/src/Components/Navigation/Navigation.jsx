@@ -3,6 +3,7 @@ import {Link, NavLink, useNavigate} from "react-router-dom";
 import {toast} from "sonner";
 import {signOut, useAuth} from "../../config/auth";
 import {apiErrorMessage} from "../../config/api";
+import {MODEL_MANAGEMENT_PATH} from "../../config/pageAccess";
 import {assetUrl} from "../../config/assets";
 import Notifications from "./Notifications";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "../ui/dropdown-menu";
@@ -115,6 +116,11 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="start">
+                  {user.role === "ADMIN" && (
+                    <DropdownMenuItem asChild>
+                      <Link to={MODEL_MANAGEMENT_PATH}>Quản lý model</Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onSelect={logout} disabled={signingOut}>
                     Sign out
                   </DropdownMenuItem>

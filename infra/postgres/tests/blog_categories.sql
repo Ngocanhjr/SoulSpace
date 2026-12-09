@@ -1,6 +1,5 @@
--- Run as soulspace_runtime on a disposable database migrated through V5.
-\set
-ON_ERROR_STOP on
+-- Isolated slugs keep fixtures independent of the V6 topic catalog.
+\set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL statement_timeout = '15s';
 
@@ -53,8 +52,8 @@ PERFORM
 pg_temp.assert_categories(
         (SELECT category_mode = 'AUTO' FROM blogs WHERE id = post_a), 'source defaults to AUTO');
 INSERT INTO categories(id, name, slug)
-VALUES (study, 'Học tập', 'hoc-tap'),
-       (tech, 'Công nghệ', 'cong-nghe');
+VALUES (study, 'Học tập', 'test-hoc-tap'),
+       (tech, 'Công nghệ', 'test-cong-nghe');
 INSERT INTO blog_categories(blog_id, category_id, category_source, confidence)
 VALUES (post_a, study, 'AUTO', 0.92),
        (post_a, tech, 'AUTO', 0.76),
@@ -94,7 +93,7 @@ SET confidence=1
 WHERE blog_id = post_b;
 PERFORM
 pg_temp.expect_category_error(format(
-        'INSERT INTO categories(id,name,slug) VALUES(%L,''Duplicate'',''hoc-tap'')', gen_random_uuid()), '23505');
+        'INSERT INTO categories(id,name,slug) VALUES(%L,''Duplicate'',''test-hoc-tap'')', gen_random_uuid()), '23505');
     PERFORM
 pg_temp.expect_category_error(format(
         'UPDATE categories SET slug=''Hoc Tap'' WHERE id=%L', study), '23514');

@@ -50,6 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
         properties = {
             "media.cleanup.initial-delay-ms=3600000",
+            "soulspace.topic.url=${TOPIC_TEST_EMPTY_ML_URL:http://127.0.0.1:8011}",
             "spring.datasource.url=${BLOG_TEST_DB_URL}",
             "spring.datasource.username=soulspace_runtime",
             "spring.datasource.password=${BLOG_TEST_RUNTIME_PASSWORD}",
@@ -914,6 +915,64 @@ class BlogApiTests {
                                 owner.getId(),
                                 other.getId()))
                 .isEqualTo(2);
+    }
+
+    @Test
+    void topicFeedUsesPublishedPostsAndTheCurrentCategoryMode() throws Exception {
+        var author = login(owner);
+        String visible = create(author, "visible", true, null);
+        String newer = create(author, "another public study post", true, null);
+        String hidden = create(author, "private", false, null);
+        String manual = create(author, "manually edited", true, null);
+        String unrelated = create(author, "different topic", true, null);
+        jdbc.update("update blogs set category_mode='MANUAL' where id=?", UUID.fromString(manual));
+        for (String id : java.util.List.of(visible, newer, hidden, manual)) {
+            jdbc.update("""
+                    insert into blog_categories select ?, id, 'AUTO', 0.8
+                    from categories where slug='hoc-tap'
+                    """, UUID.fromString(id));
+        }
+        for (String query : java.util.List.of("?topic=hoc_tap", "?topic=hoc_tap&limit=50")) {
+            var body = mvc.perform(client(get("/api/v1/soulspaces" + query)))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).contains(visible, newer).doesNotContain(hidden, manual, unrelated);
+        }
+        var first = json(mvc.perform(client(get("/api/v1/soulspaces")
+                        .param("topic", "hoc_tap").param("limit", "1")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(first.get("items").get(0).get("id").asText()).isEqualTo(newer);
+        mvc.perform(client(get("/api/v1/soulspaces").param("topic", "hoc_tap")
+                        .param("limit", "1").param("cursor", first.get("nextCursor").asText())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(visible));
+    }
+
+    @Test
+    void topicAdministrationRequiresAnExistingAdminGrantAndCsrf() throws Exception {
+        var session = login(owner);
+        String url = "/api/v1/admin/topic-classification/jobs";
+        mvc.perform(client(get(url))).andExpect(status().isUnauthorized());
+        mvc.perform(client(get(url)).session(session.session())).andExpect(status().isForbidden());
+        try (var connection = java.sql.DriverManager.getConnection(
+                System.getenv("BLOG_TEST_DB_URL"), "soulspace_migrator",
+                System.getenv("BLOG_TEST_MIGRATOR_PASSWORD"));
+             var grant = connection.prepareStatement("insert into topic_admins(user_id) values (?)")) {
+            grant.setObject(1, owner.getId());
+            grant.executeUpdate();
+        }
+        mvc.perform(client(get(url)).session(session.session())).andExpect(status().isOk());
+        mvc.perform(client(get("/api/v1/auth/me")).session(session.session()))
+                .andExpect(jsonPath("$.user.role").value("ADMIN"));
+        mvc.perform(client(post(url + "/reclassify")).session(session.session()))
+                .andExpect(status().isForbidden());
+        if (System.getenv("TOPIC_TEST_EMPTY_ML_URL") != null) {
+            var result = mvc.perform(client(get("/api/v1/admin/topic-classification/models"))
+                            .session(session.session()))
+                    .andExpect(status().isOk()).andReturn();
+            assertThat(json(result).size()).isEqualTo(4);
+            for (var model : json(result)) {
+                assertThat(model.get("status").asText()).isEqualTo("NOT_INSTALLED");
+            }
+        }
     }
 
     private User user() {

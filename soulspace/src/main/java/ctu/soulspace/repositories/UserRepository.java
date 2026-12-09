@@ -17,6 +17,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByUsername(String username);
 
+    @Query(value = "select exists(select 1 from topic_admins where user_id = :id)", nativeQuery = true)
+    boolean isTopicAdmin(UUID id);
+
     @Query("""
             select u from User u
             where locate(lower(:query), lower(u.username)) > 0

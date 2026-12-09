@@ -1,0 +1,13 @@
+models/**/*
+!models/*/
+!models/*/.gitkeep
+.venv/
+__pycache__/
+.pytest_cache/
+*.onnx
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.keras
+*.h5

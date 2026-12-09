@@ -29,3 +29,12 @@ test("signed in users retain access to all tabs", () => {
         assert.equal(getPageAccess({...anonymous, user: {id: "member"}}, false, path), "content");
     }
 });
+
+test("only an ADMIN session can mount model management", () => {
+    const path = "/admin/topic-classification";
+    for (const role of [undefined, "USER", "ADMIN"]) {
+        assert.equal(getPageAccess({...anonymous, user: {id: "member", role}}, false, path),
+            role === "ADMIN" ? "content" : "forbidden");
+    }
+    assert.equal(getPageAccess(anonymous, true, path), "prompt");
+});

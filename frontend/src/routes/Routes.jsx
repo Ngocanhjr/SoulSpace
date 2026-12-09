@@ -9,6 +9,8 @@ import SignIn from "../page/SignInPage/SignIn.jsx";
 import SignUp from "../page/SignUpPage/SignUp.jsx";
 import PostDetailPage from "../page/PostDetailPage/PostDetailPage.jsx";
 import GooglePage from "../page/SignInPage/GooglePage.jsx";
+import ModelManagement from "../page/ModelManagement/ModelManagement.jsx";
+import {MODEL_MANAGEMENT_PATH} from "../config/pageAccess";
 
 function ProfileRoute() {
   const { userId } = useParams();
@@ -37,6 +39,7 @@ export default function Router() {
       <Route path="/auth/google/:step" element={<GooglePage />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/home" element={<HomePage />} />
+      <Route path={MODEL_MANAGEMENT_PATH} element={<ModelManagement />} />
     </Routes>
   );
 }

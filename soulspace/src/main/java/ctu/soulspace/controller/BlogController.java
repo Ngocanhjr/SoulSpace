@@ -36,20 +36,22 @@ public class BlogController {
     }
 
     @GetMapping("/api/v1/soulspaces")
-    public ResponseEntity<List<BlogResponse>> feed(Authentication authentication) {
+    public ResponseEntity<List<BlogResponse>> feed(
+            @RequestParam(required = false) String topic, Authentication authentication) {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .body(blogs.feed(viewer(authentication)));
+                .body(blogs.feed(viewer(authentication), topic));
     }
 
     @GetMapping(value = "/api/v1/soulspaces", params = "limit")
     public ResponseEntity<BlogService.FeedPage> feedPage(
             @RequestParam int limit,
             @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) String topic,
             Authentication authentication) {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .body(blogs.feedPage(viewer(authentication), limit, cursor));
+                .body(blogs.feedPage(viewer(authentication), limit, cursor, topic));
     }
 
     @GetMapping("/api/v1/blogs/{author}/all")

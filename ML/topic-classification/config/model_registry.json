@@ -1,0 +1,6 @@
+[
+  {"id":"bilstm","name":"BiLSTM","architecture":"BiLSTM","path":"bilstm","threshold":0.35},
+  {"id":"phobert_large","name":"PhoBERT-large","architecture":"PhoBERT-large","path":"phobert_large","threshold":null},
+  {"id":"visobert","name":"ViSoBERT","architecture":"ViSoBERT","path":"visobert","threshold":0.40},
+  {"id":"xlm_roberta","name":"XLM-RoBERTa","architecture":"XLM-RoBERTa","path":"xlm_roberta","threshold":0.40}
+]

@@ -21,6 +21,18 @@ public interface BlogRepository extends JpaRepository<Blog, UUID> {
             """)
     List<Blog> findFeedBefore(Instant createdAt, UUID id, Limit limit);
 
+    @Query("""
+            select b from Blog b
+            where b.published = true
+              and exists (select 1 from BlogCategory bc, Category c
+                  where bc.id.blogId = b.id and bc.id.categoryId = c.id
+                    and bc.id.categorySource = b.categoryMode and c.slug = :slug)
+              and (cast(:createdAt as timestamp) is null or b.createdAt < :createdAt
+                   or (b.createdAt = :createdAt and b.id < :id))
+            order by b.createdAt desc, b.id desc
+            """)
+    List<Blog> findTopicFeed(String slug, Instant createdAt, UUID id, Limit limit);
+
     List<Blog> findByAuthorIdOrderByCreatedAtDescIdDesc(UUID authorId);
 
     List<Blog> findByAuthorIdAndPublishedTrueOrderByCreatedAtDescIdDesc(UUID authorId);

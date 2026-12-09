@@ -1,5 +1,7 @@
 package ctu.soulspace.service;
 
+import ctu.soulspace.classification.TopicPrediction;
+
 import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.constants.MediaConstants;
 import ctu.soulspace.dto.response.BlogCreateResponse;
@@ -266,19 +268,30 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
-    public List<BlogResponse> feed(UUID viewer) {
-        return responses(blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(), viewer);
+    public List<BlogResponse> feed(UUID viewer, String topic) {
+        return responses(topic == null ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc()
+                : blogs.findTopicFeed(topicSlug(topic), null, null, Limit.unlimited()), viewer);
+    }
+
+    private String topicSlug(String topic) {
+        if (!TopicPrediction.LABELS.contains(topic))
+            throw invalid("topic", "Unknown topic");
+        return topic.replace('_', '-');
     }
 
     @Transactional(readOnly = true)
-    public FeedPage feedPage(UUID viewer, int pageSize, String cursor) {
+    public FeedPage feedPage(UUID viewer, int pageSize, String cursor, String topic) {
         if (pageSize < 1 || pageSize > 50) throw invalid("limit", "Use 1 to 50");
         Limit limit = Limit.of(pageSize + 1);
         FeedCursor before = cursor == null ? null : FeedCursor.decode(cursor);
-        List<Blog> rows =
-                before == null
-                        ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(limit)
-                        : blogs.findFeedBefore(before.createdAt(), before.id(), limit);
+        List<Blog> rows;
+        if (topic != null) {
+            rows = blogs.findTopicFeed(topicSlug(topic), before == null ? null : before.createdAt(),
+                    before == null ? null : before.id(), limit);
+        } else {
+            rows = before == null ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(limit)
+                    : blogs.findFeedBefore(before.createdAt(), before.id(), limit);
+        }
         List<Blog> page = rows.subList(0, Math.min(pageSize, rows.size()));
         String nextCursor = null;
         if (rows.size() > pageSize) {

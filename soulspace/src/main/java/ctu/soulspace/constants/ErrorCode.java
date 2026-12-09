@@ -36,6 +36,7 @@ public enum ErrorCode {
     MEDIA_PROVIDER_ERROR(HttpStatus.BAD_GATEWAY, "Image provider is unavailable. Try again later."),
     ALREADY_AUTHENTICATED(HttpStatus.CONFLICT, "Log out before logging in again"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later."),
+    TOPIC_MODEL_ERROR(HttpStatus.BAD_GATEWAY, "Model artifacts or prediction failed validation"),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
 

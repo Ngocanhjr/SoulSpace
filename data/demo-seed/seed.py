@@ -78,7 +78,7 @@ def expected_notifications(data, phase):
     return result
 
 
-def check_state(conn, data, hasher, password, blog_sets):
+def check_state(conn, data, hasher, password, blog_sets, catalog_slugs):
     from psycopg import sql
     from argon2.exceptions import VerificationError, InvalidHashError
 
@@ -94,6 +94,8 @@ def check_state(conn, data, hasher, password, blog_sets):
     for stage, tables in enumerate(PHASES, 1):
         for name in tables:
             expected = data[name] if stage <= phase else []
+            if name == "categories" and phase == 0:
+                expected = [row for row in data[name] if row["slug"] in catalog_slugs]
             if name == "blogs" and phase:
                 expected = blog_sets.get(counts[name], expected)
             if name == "users" and counts[name] == len(expected) - 1:
@@ -146,8 +148,10 @@ def check_counters(conn):
 def schema_check(conn):
     require(conn.info.server_version // 10000 == 17, "Cần PostgreSQL major 17, cùng môi trường dự án.")
     tables = {row[0] for row in conn.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
-    require(tables - {"flyway_schema_history"} == set(TABLES),
-            "Schema khác V1–V5 hiện tại. Chạy Flyway trên database demo riêng trước.")
+    topic_tables = {"topic_classification_jobs", "topic_model_config"}
+    extra = tables - set(TABLES) - {"flyway_schema_history"}
+    require(set(TABLES) <= tables and extra in (set(), topic_tables, topic_tables | {"topic_admins"}),
+            "Schema khác V5–V7. Chạy Flyway trên database demo riêng trước.")
     required = {
         "comments_validate", "blog_likes_counter", "comment_likes_counter", "blog_shares_counter",
         "blog_likes_immutable", "comment_likes_immutable", "blog_shares_immutable", "comments_counter",
@@ -160,9 +164,26 @@ def schema_check(conn):
         JOIN pg_namespace n ON n.oid=c.relnamespace
         WHERE n.nspname='public' AND NOT t.tgisinternal AND t.tgenabled='O'
     """)}
+    if extra:
+        required.add("blogs_enqueue_topics")
     require(required <= enabled, "Thiếu trigger đang bật của V3. Seed không tắt hoặc sửa trigger.")
     require(conn.execute("SELECT to_regclass('public.v_public_blog_feed') IS NOT NULL").fetchone()[0], "Chưa có V5")
     require(conn.execute("SHOW session_replication_role").fetchone()[0] == "origin", "Trigger phải chạy ở chế độ origin")
+    return bool(extra)
+
+
+def resolve_topic_catalog(conn, data):
+    # V6 owns these 15 slugs. The sixteenth demo-only category retains its CSV UUID.
+    catalog = {r["slug"] for r in data["categories"] if r["slug"] != "so-thich"}
+    ids = {slug: str(id_) for slug, id_ in conn.execute("SELECT slug,id FROM categories")}
+    require(catalog <= ids.keys(), "Thiếu chủ đề trong catalog V6. Dừng seed.")
+    remap = {r["id"]: ids[r["slug"]] for r in data["categories"] if r["slug"] in catalog}
+    return {
+        **data,
+        "categories": [dict(r, id=remap.get(r["id"], r["id"])) for r in data["categories"]],
+        "blog_categories": [dict(r, category_id=remap.get(r["category_id"], r["category_id"]))
+                            for r in data["blog_categories"]],
+    }, catalog
 
 
 def insert_rows(conn, table, rows):
@@ -208,8 +229,10 @@ def run(conn, data, password, phase=3, verify_only=False, all_phases=True,
             # mọi trigger tạo thông báo đều bắt đầu từ các bảng nguồn đã khóa.
             conn.execute(sql.SQL("LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE").format(
                 sql.SQL(", ").join(sql.Identifier("public", name) for name in sorted(set(TABLES)-{"notifications"}))))
-        schema_check(conn)
-        current, counts = check_state(conn, data, hasher, password, blog_sets)
+        catalog_slugs = set()
+        if schema_check(conn):
+            data, catalog_slugs = resolve_topic_catalog(conn, data)
+        current, counts = check_state(conn, data, hasher, password, blog_sets, catalog_slugs)
         extended01 = counts["blogs"] in (len(base) + len(extra01), len(base) + len(extra01) + len(extra41))
         extended41 = counts["blogs"] in (len(base) + len(extra41), len(base) + len(extra01) + len(extra41))
         add_users = counts["users"] < len(data["users"])
@@ -233,12 +256,14 @@ def run(conn, data, password, phase=3, verify_only=False, all_phases=True,
         # --phase all đi từ trạng thái hiện có tới đợt 3 trong cùng transaction.
         for stage in range(current+1, phase+1):
             for table in PHASES[stage-1]:
-                if table != "users":
+                if table == "categories" and catalog_slugs:
+                    insert_rows(conn, table, [r for r in data[table] if r["slug"] not in catalog_slugs])
+                elif table != "users":
                     insert_rows(conn, table, data[table])
         if add_posts:
             insert_rows(conn, "blogs", add_posts)
         conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
-        final, counts = check_state(conn, data, hasher, password, blog_sets)
+        final, counts = check_state(conn, data, hasher, password, blog_sets, catalog_slugs)
         require(final == max(current, phase) and counts["users"] == len(data["users"]),
                 "Seed chưa đạt đợt yêu cầu")
     return {"status": "seeded", "phase": final, "counts": counts}

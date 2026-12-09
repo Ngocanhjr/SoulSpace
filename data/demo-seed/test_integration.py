@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
+import sys
 import time
 import unittest
 import uuid
@@ -78,6 +79,45 @@ class SeedIntegrationTests(unittest.TestCase):
         with psycopg.connect(self.runtime, autocommit=True) as conn:
             return self.seed_module.run(conn, self.data, self.password, phase=phase,
                                         verify_only=verify, all_phases=phase == 3)
+
+    def migrate_topics(self, last=7):
+        with psycopg.connect(self.dsn) as conn:
+            conn.execute("SET ROLE soulspace_migrator")
+            for version in range(6, last + 1):
+                folder = REPO / "soulspace/src/main/resources/db/migration"
+                conn.execute(next(folder.glob(f"V{version}__*.sql")).read_text(encoding="utf-8"))
+
+    def test_seed_after_topic_migrations_uses_existing_catalog_ids(self):
+        self.migrate_topics()
+        with psycopg.connect(self.runtime) as conn:
+            catalog = dict(conn.execute("SELECT slug,id FROM categories"))
+            db_url = f"postgresql://127.0.0.1:{conn.info.port}/{self.database}"
+        self.assertEqual(len(catalog), 15)
+        self.assertEqual(self.seed()["status"], "seeded")
+        verified = subprocess.run(
+            [sys.executable, str(ROOT / "seed.py"), "--verify", "--target-database", self.database],
+            env=dict(os.environ, DB_URL=db_url, DB_USER="soulspace_runtime",
+                     DB_PASSWORD=self.password, DEMO_USER_PASSWORD=self.password),
+            check=True, capture_output=True,
+        )
+        self.assertEqual(json.loads(verified.stdout)["status"], "verified")
+        self.assertEqual(self.seed()["status"], "already-seeded")
+        with psycopg.connect(self.runtime) as conn:
+            seeded = dict(conn.execute("SELECT slug,id FROM categories"))
+            self.assertEqual(len(seeded), 16)
+            self.assertEqual(catalog, {slug: seeded[slug] for slug in catalog})
+            conn.execute("UPDATE categories SET name='Đã sửa' WHERE slug='hoc-tap'")
+        with self.assertRaises(ValueError):
+            self.seed(verify=True)
+
+    def test_topic_migration_preserves_old_demo(self):
+        self.seed()
+        self.migrate_topics(last=6)
+        self.assertEqual(self.seed(verify=True)["status"], "verified")
+        with psycopg.connect(self.runtime) as conn:
+            rows = conn.execute("SELECT slug,id FROM categories")
+            self.assertEqual({r["slug"]: r["id"] for r in self.data["categories"]},
+                             {slug: str(id_) for slug, id_ in rows})
 
     def test_all_then_rerun_preserves_ids_hashes_and_counts(self):
         result = self.seed(3)
