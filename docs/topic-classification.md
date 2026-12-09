@@ -60,7 +60,8 @@ Chạy các lệnh từ root repository. Giữ cấu hình PostgreSQL và thông
 ```powershell
 docker compose --env-file .env.docker up -d postgres
 Set-Location soulspace
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=db-local,web-local"
+.\mvnw.cmd -DskipTests package
+java -jar target/soulspace-0.0.1-SNAPSHOT.jar --spring.profiles.active=db-local,web-local
 ```
 
 Flyway tự chạy V6 và V7. Với database mới, sau Flyway còn cần chạy script tạo bảng embedding của SoulSpace để luồng đăng bài hiện có hoạt động. Với database đã có các bảng embedding, tiếp tục dùng cấu hình đang hoạt động. Lệnh cho database Docker local chạy từ root trong terminal riêng:
