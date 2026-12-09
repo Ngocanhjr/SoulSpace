@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../config/auth";
 import HomePage from "../page/HomePage/HomePage.jsx";
@@ -9,8 +10,18 @@ import SignIn from "../page/SignInPage/SignIn.jsx";
 import SignUp from "../page/SignUpPage/SignUp.jsx";
 import PostDetailPage from "../page/PostDetailPage/PostDetailPage.jsx";
 import GooglePage from "../page/SignInPage/GooglePage.jsx";
-import ModelManagement from "../page/ModelManagement/ModelManagement.jsx";
 import {MODEL_MANAGEMENT_PATH} from "../config/pageAccess";
+
+function AdminRedirect() {
+  const fallback = new URL(window.location.href);
+  fallback.port = "5174";
+  fallback.pathname = "/";
+  fallback.search = "";
+  const adminUrl = new URL(import.meta.env.VITE_ADMIN_APP_URL || fallback);
+  adminUrl.hash = "/models";
+  useEffect(() => { window.location.replace(adminUrl.href); }, [adminUrl.href]);
+  return <p role="status">Đang mở <a href={adminUrl.href}>Quản lý mô hình</a>…</p>;
+}
 
 function ProfileRoute() {
   const { userId } = useParams();
@@ -39,7 +50,7 @@ export default function Router() {
       <Route path="/auth/google/:step" element={<GooglePage />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/home" element={<HomePage />} />
-      <Route path={MODEL_MANAGEMENT_PATH} element={<ModelManagement />} />
+      <Route path={MODEL_MANAGEMENT_PATH} element={<AdminRedirect />} />
     </Routes>
   );
 }

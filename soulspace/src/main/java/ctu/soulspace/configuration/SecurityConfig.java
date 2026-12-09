@@ -119,7 +119,7 @@ public class SecurityConfig {
                                 authorize
                                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
-                                        .requestMatchers("/api/v1/admin/topic-classification/**")
+                                        .requestMatchers("/api/v1/admin/**")
                                         .access((auth, request) -> {
                                             var principal = auth.get();
                                             boolean admin = principal != null && principal.isAuthenticated()

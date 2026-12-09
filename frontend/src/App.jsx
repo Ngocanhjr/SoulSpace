@@ -95,7 +95,7 @@ function App() {
         )}
 
           {access === "pending" && <p role="status">Checking your session...</p>}
-          {access === "forbidden" && <p role="alert">Quyền quản trị viên là bắt buộc để quản lý model.</p>}
+          {access === "forbidden" && <p role="alert">Cần quyền quản trị viên để quản lý mô hình.</p>}
           {access === "error" && (
           <div role="alert">
             {auth.error}

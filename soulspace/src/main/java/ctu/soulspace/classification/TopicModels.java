@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class TopicModels {
-    private static final Set<String> IDS =
+    static final Set<String> IDS =
             Set.of("bilstm", "phobert_large", "visobert", "xlm_roberta");
     private static final String CONFIG =
             """

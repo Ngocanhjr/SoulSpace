@@ -118,7 +118,7 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
                 <DropdownMenuContent side="top" align="start">
                   {user.role === "ADMIN" && (
                     <DropdownMenuItem asChild>
-                      <Link to={MODEL_MANAGEMENT_PATH}>Quản lý model</Link>
+                      <Link to={MODEL_MANAGEMENT_PATH}>Quản lý mô hình</Link>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={logout} disabled={signingOut}>

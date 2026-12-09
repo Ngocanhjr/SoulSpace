@@ -27,17 +27,17 @@ FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
    docker compose --env-file .env.docker up -d postgres
    ```
 
-2. **Backend trên Windows.** Mở PowerShell mới. Chạy dòng đóng gói ở lần đầu hoặc sau khi đổi code. Giữ terminal mở sau khi chạy JAR.
+2. **Backend trên Windows.** Dừng backend hiện có trước khi đóng gói. Mở PowerShell mới, chạy lệnh đóng gói ở lần đầu hoặc sau khi đổi code. Giữ terminal mở sau khi chạy JAR.
 
    ```powershell
    cd soulspace
-   .\mvnw.cmd -DskipTests package
+   .\mvnw.cmd -DskipTests "-Dmaven.jar.forceCreation=true" package
    java -jar target/soulspace-0.0.1-SNAPSHOT.jar --spring.profiles.active=db-local,web-local
    ```
 
    Chờ trang [kiểm tra backend](http://127.0.0.1:8080/actuator/health) trả `UP`. Nếu cần đóng gói lại, dừng backend đang dùng JAR bằng **Ctrl+C** trước.
 
-3. **Nếu database vừa tạo**, mở PowerShell mới ở thư mục gốc và chạy một lần để chuẩn bị bảng embedding trước khi đăng bài.
+3. **Nếu database vừa tạo hoặc chưa có các bảng embedding**, mở PowerShell mới ở thư mục gốc và chạy script chuẩn bị trước khi đăng bài. Script giữ nguyên các bảng và dữ liệu embedding đã có.
 
    ```powershell
    Get-Content -Raw semantic-search/scripts/setup-embeddings.sql | docker compose --env-file .env.docker exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB"'
@@ -51,16 +51,28 @@ FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
    npm run dev
    ```
 
-5. **ML Service trong Docker.** Chạy riêng bước này khi muốn xem danh sách model hoặc phân loại bài đăng.
+5. **ML Service trong Docker**, cổng `8011`. Dịch vụ khởi động được khi thư mục mô hình còn trống.
 
    ```powershell
    docker compose --env-file .env.docker up -d topic-classification
    ```
 
+6. **Frontend Admin trên Windows**, cổng `5174`. Mở PowerShell mới ở thư mục gốc.
+
+   ```powershell
+   cd frontend-admin
+   npm ci
+   npm run dev
+   ```
+
+   Mở [SoulSpace Admin](http://localhost:5174/). Dùng cùng hostname `localhost` cho cả hai giao diện để chia sẻ cookie đăng nhập. Vite chuyển `/api` của Admin đến Spring Boot tại `127.0.0.1:8080`. Nếu backend chạy ở địa chỉ khác, đặt `$env:SOULSPACE_BACKEND_URL` trước khi chạy Vite.
+
+   Khi triển khai, build từng frontend bằng `npm ci` và `npm run build`. Phục vụ `dist/` qua HTTPS và chuyển `/api` trên từng origin đến Spring Boot. Đặt `VITE_API_BASE_URL=` trong `frontend/.env.production.local` để frontend người dùng gọi `/api` cùng origin. Cấu hình `VITE_ADMIN_APP_URL` trên frontend và `VITE_USER_APP_URL` trên frontend-admin lúc build. Dùng cùng hostname, cổng hoặc đường dẫn riêng để chia sẻ phiên, kể cả khi đăng nhập Google. Với hai hostname, tài khoản chỉ dùng Google cần đặt mật khẩu SoulSpace trong frontend người dùng trước để đăng nhập trực tiếp vào Admin.
+
 ## 3. Đăng ký và vào trang admin
 
 1. Mở [Sign Up](http://localhost:5173/#/signup). Điền **Full Name**, **Username** và tự đặt **Password**. **Birthday** có thể để trống. Bấm **Sign Up**, rồi [đăng nhập](http://localhost:5173/#/signin). Nếu đã có tài khoản, đăng nhập bằng mật khẩu hiện tại.
-2. Để vào **Quản lý model**, cấp quyền cho chính tài khoản đó. Đổi `nhan1` ở dòng `\set username nhan1` thành username của bạn, bỏ dấu `@` nếu có. Dán **cả khối** tại dấu nhắc `PS ...>` trong thư mục gốc. Khối này tự gửi SQL vào PostgreSQL.
+2. Để vào **SoulSpace Admin**, người vận hành PostgreSQL cấp quyền cho tài khoản cần quản trị. Đổi `nhan1` ở dòng `\set username nhan1` thành username đã đăng ký, bỏ dấu `@` nếu có. Dán cả khối tại dấu nhắc `PS ...>` trong thư mục gốc.
 
    ```powershell
    @'
@@ -78,17 +90,18 @@ FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
 
    Cột `is_admin` hiện **`t`** là đã có quyền. Nếu thấy `(0 rows)`, kiểm tra lại username đã đăng ký.
 
-3. Nhấn **F5**, bấm **@username** ở góc dưới bên trái và chọn **Quản lý model**, hoặc mở [trang quản lý trực tiếp](http://localhost:5173/#/admin/topic-classification). Bạn vẫn dùng mật khẩu đã đặt ở **Sign Up**.
+3. Nhấn **F5**, bấm **@username** ở góc dưới bên trái và chọn **Quản lý mô hình**, hoặc mở [trang quản lý trực tiếp](http://localhost:5174/#/models). Admin dùng phiên SoulSpace hiện tại hoặc mật khẩu đã đặt ở **Sign Up**. Tài khoản Google có thể đăng nhập qua giao diện SoulSpace rồi mở lại Admin.
 
 ## 4. Thử đăng bài và phân loại
 
-- **Đăng bài.** Bấm nút **+** ở thanh bên, nhập nội dung rồi bấm **Post**. Nếu chưa có model hoạt động, vào **Quản lý model → Làm mới** để thấy job ở **Đang chờ**.
-- **Cài và chọn model.** Khi model hiện **Chưa cài đặt**, cần đặt bộ model đã train vào đúng thư mục trong `ML/topic-classification/models/`. Xem [tên file và mẫu manifest](ML/topic-classification/README.md#cài-artifact). Sau khi cài, bấm **Làm mới**, chọn model rồi **Apply**. Giữ mặc định **Chỉ các lượt phân loại mới** khi thử lần đầu.
-- **Xem kết quả.** Nhập câu thử trong mục **Thử phân loại** rồi bấm **Predict**. Với bài đăng thật, về bảng tin và chọn **Chủ đề** để lọc bài đã được gán nhãn.
+- **Đăng bài.** Bấm nút **+** ở thanh bên, nhập nội dung rồi bấm **Post**. Khi chưa có mô hình hoạt động, vào **Quản lý mô hình → Làm mới** để thấy tác vụ ở **Đang chờ**.
+- **Cài và chọn mô hình.** Khi mô hình hiện **Chưa cài đặt**, đặt bộ mô hình đã train vào đúng thư mục trong `ML/topic-classification/models/`. Xem [tên tệp và mẫu manifest](ML/topic-classification/README.md#cài-artifact). Bấm **Làm mới → Áp dụng**. Hộp xác nhận mặc định chỉ áp dụng cho các lượt phân loại mới.
+- **Xem kết quả.** Nhập câu thử trong mục **Thử phân loại** rồi bấm **Dự đoán**. Với bài đăng thật, về bảng tin và chọn **Chủ đề** để lọc bài đã được gán nhãn.
+- Xem [kiến trúc, API và phạm vi quản trị](docs/admin-ml-integration.md).
 
 ## 5. Dừng SoulSpace
 
-Nhấn **Ctrl+C** trong terminal backend và frontend. Từ thư mục gốc, dừng PostgreSQL và ML Service bằng lệnh dưới đây. Dữ liệu database được giữ lại.
+Nhấn **Ctrl+C** trong terminal backend, frontend và frontend-admin. Từ thư mục gốc, dừng PostgreSQL và ML Service bằng lệnh dưới đây. Dữ liệu database được giữ lại.
 
 ```powershell
 docker compose --env-file .env.docker --profile ml stop
