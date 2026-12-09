@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import style from "./CommentPopup.module.css";
 import { api, apiErrorMessage } from "../../config/api";
@@ -8,6 +9,7 @@ import { COMMENT_INDENT_PX, MAX_COMMENT_LENGTH, MAX_VISIBLE_COMMENT_LEVELS, flat
 import { toast } from "sonner";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../Timestamp";
+import { Skeleton } from "../Skeleton";
 
 function checkedContent(value) {
   const content = value.trim();
@@ -109,6 +111,7 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [closing, setClosing] = useState(false);
   const { user } = useAuth();
   const currentUserId = user?.id || "";
   const base = "/api/v1/blogs/" + postId + "/comments";
@@ -120,6 +123,10 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
     }, []);
   const closeHandler = useRef(onClose);
   useEffect(() => { closeHandler.current = onClose; }, [onClose]);
+  const requestClose = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) closeHandler.current();
+    else setClosing(true);
+  }, []);
   const likes = useLikes(currentUserId, (path, next) => {
     setComments((rows) => rows.map((row) => !row.isDeleted && path === base + "/" + row.id + "/like" ? { ...row, ...next } : row));
   });
@@ -155,7 +162,7 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
     const previousFocus = document.activeElement;
     close.current?.focus();
     const key = (event) => {
-      if (event.key === "Escape") closeHandler.current();
+      if (event.key === "Escape") requestClose();
       if (event.key !== "Tab") return;
       const controls = [...panel.current.querySelectorAll("button:not(:disabled), input:not(:disabled), a[href]")];
       const first = controls[0];
@@ -171,7 +178,7 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
       window.removeEventListener("keydown", key);
       if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, []);
+  }, [requestClose]);
 
   const mutate = async (method, path, data) => {
     try {
@@ -202,16 +209,35 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
     }
   };
 
-  return (
-    <div className={style.overlay} onClick={onClose}>
+  return createPortal(
+    <div
+      className={style.overlay}
+      data-closing={closing}
+      onClick={requestClose}
+      onAnimationEnd={(event) => {
+        if (closing && event.target === event.currentTarget) closeHandler.current();
+      }}
+    >
       <section ref={panel} className={style.popup} role="dialog" aria-modal="true" aria-labelledby="comments-title"
         onClick={(event) => event.stopPropagation()}>
-        <button ref={close} className={style.closeButton} type="button" onClick={onClose} aria-label="Close comments">×</button>
+        <button ref={close} className={style.closeButton} type="button" onClick={requestClose} aria-label="Close comments">×</button>
         <h3 id="comments-title">Comments</h3>
         {loadError && <div role="alert"><p>{loadError}</p>
           <button type="button" onClick={() => loadComments()}>Try again</button></div>}
         <div className={style.commentList}>
-          {loading ? <p className={style.emptyState}>Loading comments...</p> : comments.length ? comments.map((comment) => (
+          {loading ? (
+            <Skeleton kind="comments" label="Loading comments">
+              {[0, 1].map((index) => (
+                <div className={`${style.commentRow} ${style.commentBlock}`} aria-hidden="true" key={index}>
+                  <span className="skeleton-block size-10 shrink-0 rounded-full" />
+                  <div className="grow">
+                    <span className="skeleton-block mb-2 h-3 w-24" />
+                    <span className="skeleton-block h-3 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </Skeleton>
+          ) : comments.length ? comments.map((comment) => (
             <CommentItem key={comment.id} comment={comment} currentUserId={currentUserId}
                          targetRef={comment.id === targetCommentId ? scrollToTarget : undefined}
               onLike={(row) => likes.toggle(base + "/" + row.id + "/like", row.liked, row.likesCount)}
@@ -229,6 +255,7 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
           </button>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

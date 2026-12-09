@@ -1,22 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
 import { ApiError, errorMessage, request } from './api'
 import Content from './Content'
 import Dashboard from './Dashboard'
 import type { Topic } from './Dashboard'
 import ModelManagement from './ModelManagement'
 import {
-  Avatar, Badge, Button, Empty, Icon, Pagination, ResourceState, SectionHead, formatTime, useResource,
+  Avatar, Badge, Button, Empty, Icon, Pagination, ResourceState, SectionHead, Skeleton, TableSkeleton, formatTime, useResource,
 } from './ui'
 
 const auth = '/api/v1/auth'
-const userApp = (import.meta.env.VITE_USER_APP_URL || 'http://localhost:5173').replace(/\/+$/, '')
+const userApp = new URL(import.meta.env.VITE_USER_APP_URL || `${window.location.protocol}//${window.location.hostname}:5173/`, window.location.href)
+userApp.hash = '/'
 const titles = {
   dashboard: 'Tổng quan', content: 'Quản lý nội dung', moderation: 'Trung tâm kiểm duyệt',
   models: 'Quản lý mô hình', logs: 'Nhật ký hoạt động', settings: 'Cài đặt',
 }
 type Page = keyof typeof titles
-type User = { id: string; username: string; avatarUrl: string | null; role: string }
+type User = { id: string; username: string; fullname?: string; avatarUrl: string | null; role: string }
 type Activity = { id: number | string; action: string; target: string | null; result: string | null; createdAt: string | null }
 type ActorActivity = Activity & { actor: string | null }
 
@@ -41,21 +42,31 @@ function readPage(): Page {
   return Object.prototype.hasOwnProperty.call(titles, candidate) ? candidate as Page : 'dashboard'
 }
 
-function Sidebar({ page, setPage, open, close, user, name, logout, loggingOut }: {
+function Brand() {
+  return <div className="brand"><div className="brand-mark">S</div><div><strong>SoulSpace</strong><span>Quản trị</span></div></div>
+}
+
+function LoginFrame({ children }: { children: ReactNode }) {
+  return <main className="login-page"><section className="panel login-panel"><Brand />{children}</section></main>
+}
+
+function Sidebar({ page, setPage, open, close, user, name, logout, loggingOut, sidebar }: {
   page: Page; setPage: (page: Page) => void; open: boolean; close: () => void;
-  user: User; name: string; logout: () => void; loggingOut: boolean
+  user: User; name: string; logout: () => void; loggingOut: boolean; sidebar: RefObject<HTMLElement | null>
 }) {
   const nav = (item: Page, icon: string) => <button className={`nav-item ${page === item ? 'active' : ''}`}
     aria-current={page === item ? 'page' : undefined} onClick={() => { setPage(item); close() }}>
     <Icon name={icon} /><span>{titles[item]}</span>
   </button>
   return <>
-    {open && <button className="scrim" onClick={close} aria-label="Đóng điều hướng" />}
-    <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
-      <div className="brand"><div className="brand-mark">S</div><div><strong>SoulSpace</strong><span>Quản trị</span></div></div>
+    {open && <button className="scrim" onClick={close} aria-label="Đóng điều hướng" tabIndex={-1} />}
+    <aside ref={sidebar} className={`sidebar ${open ? 'sidebar-open' : ''}`} id="admin-sidebar"
+      role={open ? 'dialog' : undefined} aria-modal={open || undefined} aria-label="Điều hướng quản trị">
+      <Brand />
       <nav aria-label="Không gian làm việc"><p>Không gian làm việc</p>{nav('dashboard', 'dashboard')}{nav('content', 'content')}{nav('moderation', 'shield')}</nav>
       <div className="sidebar-bottom">
         <nav aria-label="Hệ thống"><p>Hệ thống</p>{nav('models', 'spark')}{nav('logs', 'activity')}{nav('settings', 'settings')}
+          <a className="nav-item" href={userApp.href}><Icon name="switch" /><span>Về SoulSpace</span></a>
           <button className="nav-item" onClick={logout} disabled={loggingOut}><Icon name="logout" /><span>{loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</span></button>
         </nav>
         <div className="admin-card"><Avatar name={name} url={user.avatarUrl} dark /><div><strong title={name}>{name}</strong>
@@ -66,11 +77,13 @@ function Sidebar({ page, setPage, open, close, user, name, logout, loggingOut }:
   </>
 }
 
-function Header({ title, breadcrumb, onMenu }: { title: string; breadcrumb?: string[]; onMenu: () => void }) {
+function Header({ title, breadcrumb, menuOpen, onMenu, menuTrigger }: {
+  title: string; breadcrumb?: string[]; menuOpen: boolean; onMenu: () => void; menuTrigger: RefObject<HTMLButtonElement | null>;
+}) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const resource = useResource<Activity[]>(open ? '/api/v1/admin/notifications' : null)
+  const resource = useResource<Activity[]>('/api/v1/admin/notifications', open)
 
   useEffect(() => {
     if (!open) return
@@ -93,20 +106,20 @@ function Header({ title, breadcrumb, onMenu }: { title: string; breadcrumb?: str
 
   return <header className="topbar">
     <div className="title-group">
-      <button className="mobile-menu" aria-label="Mở điều hướng" onClick={onMenu}><Icon name="menu" /></button>
+      <button ref={menuTrigger} className="mobile-menu" aria-label="Mở điều hướng" aria-expanded={menuOpen} aria-controls="admin-sidebar" onClick={onMenu}><Icon name="menu" /></button>
       <div>{breadcrumb && <div className="breadcrumb">{breadcrumb.join(' / ')}</div>}<h1>{title}</h1></div>
     </div>
     <div className="top-actions">
       <div className="notification-anchor" ref={anchor}>
-        <button ref={trigger} className={`icon-btn ${open ? 'is-open' : ''}`} onClick={() => {
-          if (!open) resource.refresh()
-          setOpen(!open)
-        }} aria-label="Thông báo" aria-expanded={open} aria-controls="admin-notifications"><Icon name="bell" /></button>
-        {open && <section className="notification-panel" id="admin-notifications" aria-labelledby="notification-title">
+        <button ref={trigger} className={`icon-btn ${open ? 'is-open' : ''}`} onClick={() => setOpen(!open)}
+          aria-label="Thông báo" aria-expanded={open} aria-controls="admin-notifications"><Icon name="bell" /></button>
+        <section className="notification-panel" id="admin-notifications" aria-labelledby="notification-title" inert={!open} data-open={open}>
           <div className="notification-head"><div><h2 id="notification-title">Thông báo</h2><span>Sự kiện phân loại chủ đề gần đây</span></div>
             <button onClick={resource.refresh} disabled={resource.loading}>Làm mới</button></div>
           <div className="notification-list">
-            <ResourceState {...resource} />
+            <ResourceState {...resource} label="Đang tải thông báo" skeleton={Array.from({ length: 2 }, (_, index) => <div className="notification-item" key={index}>
+              <Skeleton width={32} height={32} /><div className="skeleton-stack"><Skeleton width="70%" /><Skeleton width="45%" /></div>
+            </div>)} />
             {resource.data?.length === 0 && <Empty title="Chưa có thông báo" />}
             {resource.data?.map(item => <div className="notification-item" key={item.id}>
               <span className="notification-icon"><Icon name={item.result === 'SUCCESS' ? 'check' : 'alert'} size={17} /></span>
@@ -116,11 +129,13 @@ function Header({ title, breadcrumb, onMenu }: { title: string; breadcrumb?: str
               </div>
             </div>)}
           </div>
-        </section>}
+        </section>
       </div>
     </div>
   </header>
 }
+
+const activityColumns = ['Người thực hiện', 'Thao tác', 'Đối tượng', 'Thời gian', 'Kết quả']
 
 function Logs() {
   const [page, setPage] = useState(0)
@@ -129,10 +144,10 @@ function Logs() {
   return <div className="page">
     <div className="page-intro"><div><h2>Nhật ký hoạt động</h2><p>Lịch sử thao tác quản trị trên SoulSpace.</p></div>
       <Button onClick={resource.refresh} disabled={resource.loading}>Làm mới</Button></div>
-    <ResourceState {...resource} />
+    <ResourceState {...resource} label="Đang tải nhật ký" skeleton={<TableSkeleton columns={activityColumns} />} />
     {data && <>
       {data.items.length ? <div className="table-shell"><table><thead><tr>
-        <th>Người thực hiện</th><th>Thao tác</th><th>Đối tượng</th><th>Thời gian</th><th>Kết quả</th>
+        {activityColumns.map(label => <th key={label}>{label}</th>)}
       </tr></thead><tbody>
         {data.items.map(item => <tr key={item.id}>
           <td>{item.actor || '—'}</td><td>{activityLabel(item)}</td><td>{item.target ? targetLabels[item.target] ?? item.target : '—'}</td>
@@ -171,12 +186,14 @@ function SignIn({ user, loading, error, onSubmit, onLogout, retry }: {
   user: User | null; loading: boolean; error: string;
   onSubmit: (username: string, password: string) => void; onLogout: () => void; retry: () => void
 }) {
-  return <main className="login-page"><section className="panel login-panel">
-    <div className="brand"><div className="brand-mark">S</div><div><strong>SoulSpace</strong><span>Quản trị</span></div></div>
+  const signInURL = new URL(userApp)
+  signInURL.hash = '/signin'
+  return <LoginFrame>
     {user ? <>
       <h1>Tài khoản chưa có quyền quản trị</h1><p className="muted">Bạn đang đăng nhập với @{user.username}.</p>
       <div className="toolbar"><Button disabled={loading} onClick={retry}>Kiểm tra lại quyền</Button>
         <Button variant="primary" disabled={loading} onClick={onLogout}>Đăng xuất</Button></div>
+      <a className="back-link" href={userApp.href}>Về SoulSpace</a>
     </> : <>
       <h1>Đăng nhập quản trị</h1>
       <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -188,10 +205,10 @@ function SignIn({ user, loading, error, onSubmit, onLogout, retry }: {
         <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required disabled={loading} /></label>
         <Button variant="primary" type="submit" disabled={loading}>{loading ? 'Đang kiểm tra…' : 'Đăng nhập'}</Button>
       </form>
-      <a className="back-link" href={`${userApp}/#/signin`}>Đăng nhập qua SoulSpace</a>
+      <a className="back-link" href={signInURL.href}>Đăng nhập qua SoulSpace</a>
     </>}
     {error && <p role="alert" className="danger-text">{error}</p>}
-  </section></main>
+  </LoginFrame>
 }
 
 export default function App() {
@@ -201,20 +218,57 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
+  const [sessionError, setSessionError] = useState('')
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
-  const profile = useResource<{ fullname: string }>(user?.role === 'ADMIN' ? `/api/v1/users/${user.id}` : null)
-  const name = profile.data?.fullname || user?.username || ''
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
+  const restoreMenuFocus = useRef(false)
+  const name = user?.fullname || user?.username || ''
+
+  const closeMenu = useCallback(() => setMenu(false), [])
+
+  useLayoutEffect(() => {
+    if (!menu) {
+      if (restoreMenuFocus.current) menuTrigger.current?.focus()
+      restoreMenuFocus.current = false
+      return
+    }
+    restoreMenuFocus.current = true
+    const controls = () => sidebar.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')
+    controls()?.[0]?.focus()
+    const mobile = window.matchMedia('(max-width: 800px)')
+    const onResize = () => { if (!mobile.matches) closeMenu() }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenu()
+      if (event.key !== 'Tab') return
+      const items = controls()
+      if (!items?.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (document.activeElement !== (event.shiftKey ? first : last)) return
+      event.preventDefault()
+      const target = event.shiftKey ? last : first
+      target.focus()
+    }
+    mobile.addEventListener('change', onResize)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      mobile.removeEventListener('change', onResize)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menu, closeMenu])
 
   const refreshSession = useCallback(async (signal?: AbortSignal) => {
     setChecking(true)
+    setSessionError('')
     try {
       const response = await request<{ user: User }>(`${auth}/me`, { signal })
       if (!signal?.aborted) { setUser(response.user); setMessage('') }
     } catch (error) {
       if (signal?.aborted) return
       setUser(null)
-      if (!(error instanceof ApiError && error.status === 401)) setMessage(errorMessage(error))
+      if (!(error instanceof ApiError && error.status === 401)) setSessionError(errorMessage(error))
     } finally {
       if (!signal?.aborted) setChecking(false)
     }
@@ -278,7 +332,15 @@ export default function App() {
     }
   }
 
-  if (checking || user?.role !== 'ADMIN') {
+  if (checking || sessionError) {
+    return <LoginFrame>{checking
+      ? <p role="status" className="muted">Đang kiểm tra phiên đăng nhập…</p>
+      : <div className="session-error"><p role="alert" className="danger-text">{sessionError}</p>
+        <Button onClick={() => void refreshSession()}>Thử lại</Button></div>}
+    </LoginFrame>
+  }
+
+  if (user?.role !== 'ADMIN') {
     return <SignIn user={user?.role === 'ADMIN' ? null : user} loading={checking || pending} error={message} onSubmit={login}
       onLogout={logout} retry={() => void refreshSession()} />
   }
@@ -291,15 +353,17 @@ export default function App() {
     <Sidebar page={page} setPage={destination => {
       if (destination === 'content') { setTopic(null); setPostId(null) }
       navigate(destination)
-    }} open={menu} close={() => setMenu(false)} user={user} name={name} logout={logout} loggingOut={pending} />
-    <main className="main"><Header title={titles[page]} breadcrumb={breadcrumb} onMenu={() => setMenu(true)} />
+    }} open={menu} close={closeMenu} user={user} name={name} logout={logout} loggingOut={pending} sidebar={sidebar} />
+    <main className="main" inert={menu}><Header title={titles[page]} breadcrumb={breadcrumb} menuOpen={menu} menuTrigger={menuTrigger} onMenu={() => setMenu(value => !value)} />
       {message && <p role="alert" className="resource-message danger-text">{message}</p>}
-      {page === 'dashboard' && <Dashboard name={name} goTopic={goTopic} goModels={goModels} />}
-      {page === 'content' && <Content topic={topic} setTopic={setTopic} postId={postId} setPostId={setPostId} />}
-      {page === 'moderation' && <Moderation />}
-      {page === 'models' && <div className="page"><ModelManagement /></div>}
-      {page === 'logs' && <Logs />}
-      {page === 'settings' && <Settings goModels={goModels} />}
+      <div key={page} className={page === 'content' ? undefined : 'content-enter'}>
+        {page === 'dashboard' && <Dashboard name={name} goTopic={goTopic} goModels={goModels} />}
+        {page === 'content' && <Content topic={topic} setTopic={setTopic} postId={postId} setPostId={setPostId} />}
+        {page === 'moderation' && <Moderation />}
+        {page === 'models' && <div className="page"><ModelManagement /></div>}
+        {page === 'logs' && <Logs />}
+        {page === 'settings' && <Settings goModels={goModels} />}
+      </div>
     </main>
   </div>
 }

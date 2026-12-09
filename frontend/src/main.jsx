@@ -10,6 +10,7 @@ createRoot(document.getElementById('root')).render(
     <HashRouter>
       <App />
       <Toaster
+        className="soulspace-toaster"
         richColors
         position="bottom-right"
         toastOptions={{

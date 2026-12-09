@@ -26,6 +26,7 @@ import Timestamp from "../../Components/Timestamp";
 import Edit from "../../Components/EditProfile/Edit";
 import EditAvt from "../../Components/EditAvatar/EditAvt";
 import CommentPopup from "../../Components/Comment/CommentPopup";
+import { PostSkeleton, ProfileSkeleton } from "../../Components/Skeleton";
 import { useLikes } from "../../config/useLikes";
 import { toggleShare } from "../../config/shares";
 import postStyle from "../../Components/ListPost/ListPost.module.css";
@@ -270,6 +271,7 @@ export default function UserPage() {
   const [commentPostId, setCommentPostId] = useState(null);
   const [sharing, setSharing] = useState({});
   const shareRequests = useRef(new Set());
+  const profileRequest = useRef(null);
   const actor = useRef(id);
   useEffect(() => {
     actor.current = id;
@@ -313,41 +315,40 @@ export default function UserPage() {
   }
 
   const load = useCallback(
-    async (signal) => {
+    async () => {
       if (!id) return;
+      profileRequest.current?.abort();
+      const controller = new AbortController();
+      profileRequest.current = controller;
+      const { signal } = controller;
       const read = likes.startRead();
       setLoading(true);
       const results = await Promise.allSettled([
-        api.get(`/api/v1/users/${id}`, { signal }),
+        api.get(`/api/v1/users/${id}`, { signal }).then(({ data }) => {
+          if (!signal.aborted) setProfile(data);
+        }),
         api.get(`/api/v1/users/${id}/shared-blogs`, { signal }),
         api.get("/api/v1/auth/methods", { signal }),
       ]);
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
+      profileRequest.current = null;
       const nextErrors = {};
       const names = ["profile", "shares", "methods"];
-      const setters = [setProfile, setShares, setMethods];
       results.forEach((result, index) => {
-        if (result.status === "fulfilled")
-          setters[index](
-            index !== 1
-              ? result.value.data
-              : result.value.data.map((post) => {
-                  const postId = post.blogId || post.id;
-                  return likes.merge(
-                    `/api/v1/blogs/${postId}/like`,
-                    {
-                      ...post,
-                      liked: post.likedUserIds?.includes(id) || false,
-                    },
-                    read,
-                  );
-                }),
-          );
-        else
+        if (result.status === "rejected") {
           nextErrors[names[index]] = apiErrorMessage(
             result.reason,
             "Unable to load data. Please try again.",
           );
+        } else if (index === 1) {
+          setShares(result.value.data.map((post) => likes.merge(
+            `/api/v1/blogs/${post.blogId || post.id}/like`,
+            { ...post, liked: post.likedUserIds?.includes(id) || false },
+            read,
+          )));
+        } else if (index === 2) {
+          setMethods(result.value.data);
+        }
       });
       setErrors(nextErrors);
       setLoading(false);
@@ -356,7 +357,6 @@ export default function UserPage() {
   );
 
   useEffect(() => {
-    const controller = new AbortController();
     setProfile(null);
     setMethods(null);
     setPosts([]);
@@ -366,8 +366,8 @@ export default function UserPage() {
     setDialog(null);
     setCommentPostId(null);
     setCurrentPassword("");
-    if (ready && id) load(controller.signal);
-    return () => controller.abort();
+    if (ready && id) load();
+    return () => profileRequest.current?.abort();
   }, [id, ready, load]);
 
   useEffect(() => {
@@ -401,6 +401,14 @@ export default function UserPage() {
       });
     return () => controller.abort();
   }, [id, ready, likes, postFilters, postsRevision]);
+
+  function changePostFilters(next) {
+    if (next.q === postFilters.q && next.published === postFilters.published) return;
+    setPosts([]);
+    setPostsError("");
+    setPostsLoading(true);
+    setPostFilters(next);
+  }
 
   function closeDialog() {
     if (busy) return;
@@ -565,30 +573,30 @@ export default function UserPage() {
 
   if (!ready)
     return (
-      <div className="profile-state" role="status">
-        Checking your session…
-      </div>
+      <ProfileSkeleton className="profile-summary" avatarClassName="profile-avatar-button" />
     );
   if (!id) return null;
   if (!profile)
     return (
-      <div className="profile-state" aria-busy={loading}>
+      <main className="profile-page" aria-busy={loading}>
+        <header className="profile-topbar"><h1>MY SPACE</h1></header>
         {loading ? (
-          "Loading profile…"
+          <ProfileSkeleton className="profile-summary" avatarClassName="profile-avatar-button" />
         ) : (
-          <>
+          <div className="profile-state">
             <p role="alert">
               {errors.profile || "Unable to load your profile."}
             </p>
             <Button onClick={() => load()}>Try again</Button>
-          </>
+          </div>
         )}
-      </div>
+      </main>
     );
 
   const sharedTab = tab === "shares";
   const items = sharedTab ? shares : posts;
-  const contentLoading = loading || (!sharedTab && postsLoading);
+  const contentLoading = sharedTab ? loading : postsLoading;
+  const visibleItems = !sharedTab && filtersActive && postsLoading ? [] : items;
   const contentError = (sharedTab ? errors.shares : postsError) || errors.profile || errors.methods;
   return (
     <main className="profile-page">
@@ -682,7 +690,7 @@ export default function UserPage() {
         {!sharedTab && (
           <form className="profile-post-filters" onSubmit={(event) => {
             event.preventDefault();
-            setPostFilters({ ...draftFilters, q: draftFilters.q.trim() });
+            changePostFilters({ ...draftFilters, q: draftFilters.q.trim() });
           }}>
             <label>
               Search your posts
@@ -707,7 +715,7 @@ export default function UserPage() {
             <Button size="sm" type="submit" disabled={busy}>Apply filters</Button>
             <Button size="sm" variant="outline" type="button" disabled={busy} onClick={() => {
               setDraftFilters(EMPTY_POST_FILTERS);
-              setPostFilters(EMPTY_POST_FILTERS);
+              changePostFilters(EMPTY_POST_FILTERS);
             }}>Clear filters</Button>
           </form>
         )}
@@ -722,11 +730,7 @@ export default function UserPage() {
             </Button>
           </div>
         )}
-        {contentLoading && (
-          <p role="status" className="profile-loading">
-            Loading…
-          </p>
-        )}
+        {contentLoading && !visibleItems.length && <PostSkeleton count={2} />}
         {!items.length && !contentLoading && !contentError && !sharedTab && filtersActive && (
           <div className="profile-empty"><h3>No matching posts</h3></div>
         )}
@@ -745,7 +749,7 @@ export default function UserPage() {
             </Button>
           </div>
         )}
-        {(sharedTab || (!postsLoading && !postsError)) && items.map((post) => {
+        {(sharedTab || !postsError || !filtersActive) && visibleItems.map((post) => {
           const postId = sharedTab ? post.blogId : post.id;
           return (
             <article className="profile-post" key={postId}>

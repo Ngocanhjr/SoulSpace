@@ -66,7 +66,7 @@ Prefix quản trị `/api/v1/admin/topic-classification`. Các lệnh POST dùng
 | GET `/jobs` | — | Số lượng theo PENDING, PROCESSING, COMPLETED, FAILED, SKIPPED |
 | POST `/jobs/reclassify` | `{"scope":"ONE","blogId":"<uuid>"}` hoặc scope ALL, UNCLASSIFIED, FAILED | `{"queued":n}` đếm bài đủ điều kiện |
 
-GET công khai `/api/v1/soulspaces?topic=hoc_tap&limit=20` trả `items` và `nextCursor`. Truyền lại `cursor` cùng chủ đề cho trang sau. Nếu bỏ `limit`, API giữ kiểu trả về danh sách của bảng tin cũ. Các endpoint quản trị trả 401 cho khách, 403 khi thiếu quyền hoặc sai CSRF, 409 nếu Apply khác đang giữ khóa, 503 khi chưa thể phục vụ, 502 khi model hoặc kết quả bị từ chối. API Python nội bộ có hợp đồng riêng trong README của module.
+`GET /api/v1/soulspaces?limit=20` trả `items` và `nextCursor`. Phiên ADMIN có thể truyền tham số `topic=hoc_tap` cho bộ lọc cũ và giữ cùng chủ đề khi lấy trang sau. Nếu bỏ `limit`, API giữ kiểu danh sách. Bảng tin User dùng truy vấn thường và kết quả phân loại nằm trong API Admin. Các endpoint quản trị trả 401 cho khách, 403 khi thiếu quyền hoặc sai CSRF, 409 nếu Apply khác đang giữ khóa, 503 khi chưa thể phục vụ, 502 khi model hoặc kết quả bị từ chối. API Python nội bộ có hợp đồng riêng trong README của module.
 
 ## Migration và phạm vi thay đổi
 
@@ -94,7 +94,7 @@ Test demo seed `test_semantic_assignment_keeps_original_40_authors` cũng lỗi 
 
 **Chạy lại.** Dùng database PostgreSQL 17 dùng riêng cho test, đã provision các role theo `infra/postgres/provision.sql`. Các test backend có ghi fixture. Cấu hình `DB_URL, DB_USER, DB_PASSWORD, FLYWAY_URL, FLYWAY_USER, FLYWAY_PASSWORD` cho database test. Bật `SOULSPACE_BLOG_TEST_DB=true` và cấp `BLOG_TEST_DB_URL, BLOG_TEST_RUNTIME_PASSWORD, BLOG_TEST_MIGRATOR_PASSWORD` của chính database đó. Chạy Flyway, sau đó chạy `semantic-search/scripts/setup-embeddings.sql` bằng owner trên DB test trước suite đăng bài. Đặt `TOPIC_TEST_JDBC_URL` tới **database test riêng thứ hai**, sạch, đã migrate V1–V7, với thông tin đăng nhập runtime trong JDBC URL. Bộ test chuyển model có thay đổi selection của database này. Đặt `TOPIC_TEST_EMPTY_ML_URL` tới instance Python chạy với bốn thư mục model trống. Từ `soulspace/` chạy `.\mvnw.cmd test`. Hướng dẫn test Python nằm trong README của module.
 
-Browser test dùng `frontend/tests/modelManagement.browser.mjs`. Từ `frontend/`, đặt `PLAYWRIGHT_MODULE` trỏ tới package playwright-core đã cài và `CHROMIUM_EXECUTABLE` trỏ tới Chromium, rồi chạy `node --test tests/modelManagement.browser.mjs`. Các unit test cũ khi chạy trực tiếp bằng Node cần preload cung cấp môi trường Vite cho `import.meta.env`.
+Browser test của frontend User nằm ở `frontend/tests/workspace.browser.mjs`. Từ `frontend/`, đặt `PLAYWRIGHT_MODULE` trỏ tới package playwright-core đã cài và `CHROMIUM_EXECUTABLE` trỏ tới Chromium, rồi chạy `node --test tests/workspace.browser.mjs`. Các unit test cũ khi chạy trực tiếp bằng Node cần môi trường Vite cho `import.meta.env`. Trong `frontend-admin/`, chạy `npm test` để kiểm tra hợp đồng API và danh sách mô hình.
 
 **Giới hạn xác minh.** Chưa có checkpoint, tokenizer/vocabulary và metadata huấn luyện để đo inference thực tế. Độ chính xác, latency, RAM khi chuyển hai model thật, thứ tự nhãn BiLSTM/PhoBERT-large và threshold PhoBERT-large cần được đối chiếu sau khi cài bundle.
 

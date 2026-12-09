@@ -43,7 +43,6 @@
 .profile-state h1, .profile-empty h3 { font-size: 19px; font-weight: 600; color: #333; }
 .profile-empty p, .profile-state p { font-size: 14px; line-height: 1.7; margin: 12px 0 22px; }
 .profile-inline-error { border: 1px solid #edc7c2; border-radius: 10px; background: #fff8f6; color: #9d2c20; padding: 14px; margin-top: 20px; font-size: 13px; }
-.profile-loading { color: #888; padding: 12px 0; font-size: 13px; }
 .profile-edit-images { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .profile-edit-images figure { min-width: 0; margin: 0; }
 .profile-edit-images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }

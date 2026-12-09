@@ -918,7 +918,7 @@ class BlogApiTests {
     }
 
     @Test
-    void topicFeedUsesPublishedPostsAndTheCurrentCategoryMode() throws Exception {
+    void topicFeedRequiresAnAdminAndUsesPublishedPostsAndTheCurrentCategoryMode() throws Exception {
         var author = login(owner);
         String visible = create(author, "visible", true, null);
         String newer = create(author, "another public study post", true, null);
@@ -933,16 +933,29 @@ class BlogApiTests {
                     """, UUID.fromString(id));
         }
         for (String query : java.util.List.of("?topic=hoc_tap", "?topic=hoc_tap&limit=50")) {
-            var body = mvc.perform(client(get("/api/v1/soulspaces" + query)))
+            mvc.perform(client(get("/api/v1/soulspaces" + query)))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(client(get("/api/v1/soulspaces" + query).session(author.session())))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(client(get("/api/v1/soulspaces").param("limit", "1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].categoryMode").doesNotExist())
+                .andExpect(jsonPath("$.items[0].modelId").doesNotExist())
+                .andExpect(jsonPath("$.items[0].categories").doesNotExist());
+        grantTopicAdmin(owner);
+        for (String query : java.util.List.of("?topic=hoc_tap", "?topic=hoc_tap&limit=50")) {
+            var body = mvc.perform(client(get("/api/v1/soulspaces" + query).session(author.session())))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             assertThat(body).contains(visible, newer).doesNotContain(hidden, manual, unrelated);
         }
         var first = json(mvc.perform(client(get("/api/v1/soulspaces")
-                        .param("topic", "hoc_tap").param("limit", "1")))
+                        .param("topic", "hoc_tap").param("limit", "1").session(author.session())))
                 .andExpect(status().isOk()).andReturn());
         assertThat(first.get("items").get(0).get("id").asText()).isEqualTo(newer);
         mvc.perform(client(get("/api/v1/soulspaces").param("topic", "hoc_tap")
-                        .param("limit", "1").param("cursor", first.get("nextCursor").asText())))
+                        .param("limit", "1").param("cursor", first.get("nextCursor").asText())
+                        .session(author.session())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(visible));
     }
 
@@ -952,16 +965,11 @@ class BlogApiTests {
         String url = "/api/v1/admin/topic-classification/jobs";
         mvc.perform(client(get(url))).andExpect(status().isUnauthorized());
         mvc.perform(client(get(url)).session(session.session())).andExpect(status().isForbidden());
-        try (var connection = java.sql.DriverManager.getConnection(
-                System.getenv("BLOG_TEST_DB_URL"), "soulspace_migrator",
-                System.getenv("BLOG_TEST_MIGRATOR_PASSWORD"));
-             var grant = connection.prepareStatement("insert into topic_admins(user_id) values (?)")) {
-            grant.setObject(1, owner.getId());
-            grant.executeUpdate();
-        }
+        grantTopicAdmin(owner);
         mvc.perform(client(get(url)).session(session.session())).andExpect(status().isOk());
         mvc.perform(client(get("/api/v1/auth/me")).session(session.session()))
-                .andExpect(jsonPath("$.user.role").value("ADMIN"));
+                .andExpect(jsonPath("$.user.role").value("ADMIN"))
+                .andExpect(jsonPath("$.user.fullname").value(owner.getFullname()));
         mvc.perform(client(post(url + "/reclassify")).session(session.session()))
                 .andExpect(status().isForbidden());
         if (System.getenv("TOPIC_TEST_EMPTY_ML_URL") != null) {
@@ -972,6 +980,16 @@ class BlogApiTests {
             for (var model : json(result)) {
                 assertThat(model.get("status").asText()).isEqualTo("NOT_INSTALLED");
             }
+        }
+    }
+
+    private void grantTopicAdmin(User user) throws Exception {
+        try (var connection = java.sql.DriverManager.getConnection(
+                System.getenv("BLOG_TEST_DB_URL"), "soulspace_migrator",
+                System.getenv("BLOG_TEST_MIGRATOR_PASSWORD"));
+             var grant = connection.prepareStatement("insert into topic_admins(user_id) values (?)")) {
+            grant.setObject(1, user.getId());
+            grant.executeUpdate();
         }
     }
 

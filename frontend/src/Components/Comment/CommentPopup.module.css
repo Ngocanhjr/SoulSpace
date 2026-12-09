@@ -6,6 +6,7 @@
     justify-content: center;
     align-items: center;
     z-index: 1000;
+    animation: commentFadeIn 160ms ease-out both;
 }
 
 .popup {
@@ -18,6 +19,26 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    animation: commentRise 160ms ease-out both;
+}
+
+.overlay[data-closing="true"] {
+    animation: commentFadeOut 130ms ease-in both;
+}
+
+.overlay[data-closing="true"] .popup {
+    animation: commentLower 130ms ease-in both;
+    pointer-events: none;
+}
+
+@keyframes commentFadeIn { from { opacity: 0; } }
+@keyframes commentFadeOut { to { opacity: 0; } }
+@keyframes commentRise { from { transform: translateY(4px); } }
+@keyframes commentLower { to { transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .popup { animation: none; }
+    .overlay[data-closing="true"], .overlay[data-closing="true"] .popup { animation-duration: 1ms; }
 }
 
 .closeButton {

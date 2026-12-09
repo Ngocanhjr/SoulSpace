@@ -90,13 +90,13 @@ FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
 
    Cột `is_admin` hiện **`t`** là đã có quyền. Nếu thấy `(0 rows)`, kiểm tra lại username đã đăng ký.
 
-3. Nhấn **F5**, bấm **@username** ở góc dưới bên trái và chọn **Quản lý mô hình**, hoặc mở [trang quản lý trực tiếp](http://localhost:5174/#/models). Admin dùng phiên SoulSpace hiện tại hoặc mật khẩu đã đặt ở **Sign Up**. Tài khoản Google có thể đăng nhập qua giao diện SoulSpace rồi mở lại Admin.
+3. Nhấn **F5**, bấm avatar trong thanh điều hướng SoulSpace rồi chọn **Chuyển sang quản trị** để mở [Dashboard Admin](http://localhost:5174/#/dashboard). Nút **Về SoulSpace** ở sidebar Admin mở lại trang người dùng. Hai giao diện dùng chung phiên khi mở cùng hostname.
 
 ## 4. Thử đăng bài và phân loại
 
 - **Đăng bài.** Bấm nút **+** ở thanh bên, nhập nội dung rồi bấm **Post**. Khi chưa có mô hình hoạt động, vào **Quản lý mô hình → Làm mới** để thấy tác vụ ở **Đang chờ**.
-- **Cài và chọn mô hình.** Khi mô hình hiện **Chưa cài đặt**, đặt bộ mô hình đã train vào đúng thư mục trong `ML/topic-classification/models/`. Xem [tên tệp và mẫu manifest](ML/topic-classification/README.md#cài-artifact). Bấm **Làm mới → Áp dụng**. Hộp xác nhận mặc định chỉ áp dụng cho các lượt phân loại mới.
-- **Xem kết quả.** Nhập câu thử trong mục **Thử phân loại** rồi bấm **Dự đoán**. Với bài đăng thật, về bảng tin và chọn **Chủ đề** để lọc bài đã được gán nhãn.
+- **Cài và chọn mô hình.** Khi danh sách báo **Chưa có mô hình nào**, đặt bộ mô hình đã train vào đúng thư mục trong `ML/topic-classification/models/`. Xem [tên tệp và mẫu manifest](ML/topic-classification/README.md#cài-artifact). Bấm **Làm mới → Áp dụng**. Hộp xác nhận mặc định chỉ áp dụng cho các lượt phân loại mới.
+- **Xem kết quả.** Khi có mô hình hoạt động, nhập câu thử trong mục **Thử phân loại** rồi bấm **Dự đoán**. Với bài đăng thật, vào **Quản lý nội dung** trong Admin để xem chủ đề và kết quả phân loại.
 - Xem [kiến trúc, API và phạm vi quản trị](docs/admin-ml-integration.md).
 
 ## 5. Dừng SoulSpace

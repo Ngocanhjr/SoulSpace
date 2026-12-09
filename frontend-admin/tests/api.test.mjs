@@ -41,3 +41,19 @@ test('expired or revoked admin session notifies the shell without retrying the r
   assert.deepEqual(received, [401, 403])
   assert.equal(fetch.mock.callCount(), 2)
 })
+
+test('a discarded admin response cannot expire the current view', async t => {
+  const controller = new AbortController()
+  const events = new EventTarget()
+  const received = []
+  events.addEventListener('admin-session-changed', event => received.push(event.detail))
+  globalThis.window = events
+  t.after(() => { delete globalThis.window })
+  t.mock.method(globalThis, 'fetch', async () => {
+    controller.abort()
+    return Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 })
+  })
+
+  await assert.rejects(request('/api/v1/admin/dashboard', { signal: controller.signal }), { status: 401 })
+  assert.deepEqual(received, [])
+})

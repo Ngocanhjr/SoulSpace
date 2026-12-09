@@ -1,9 +1,10 @@
-import {useEffect, useRef, useState} from "react";
+import {Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {Navigate, useLocation} from "react-router-dom";
 import appCSS from "./App.module.css";
 import Navigation from "./Components/Navigation/Navigation";
 import Router from "./routes/Routes";
 import Login from "./Components/Login/Login";
+import {PostSkeleton, Skeleton} from "./Components/Skeleton";
 import {refreshSession, useAuth} from "./config/auth";
 import {getPageAccess} from "./config/pageAccess";
 
@@ -14,7 +15,8 @@ function App() {
   const location = useLocation();
   const auth = useAuth();
   const isHome = location.pathname === "/" || location.pathname === "/home";
-    const access = getPageAccess(auth, isGuest, location.pathname);
+  const access = getPageAccess(auth, isGuest, location.pathname);
+  const resetGuest = useCallback(() => setGuest(false), []);
 
   useEffect(() => {
     refreshSession().catch(() => {});
@@ -29,18 +31,17 @@ function App() {
       setIsFeedScrolling(false);
     };
     const onScroll = (event) => {
-      // Feed scrolls inside the page; ignore scrolling nested comments or dialogs.
-      if (event.target !== page && event.target.parentElement !== page) return;
+      if (event.target !== page) return;
       if (document.hidden || !document.hasFocus()) return;
       setIsFeedScrolling(true);
       clearTimeout(stopTimer);
       stopTimer = setTimeout(stop, 150);
     };
-    page.addEventListener("scroll", onScroll, true);
+    page.addEventListener("scroll", onScroll, {passive: true});
     window.addEventListener("blur", stop);
     document.addEventListener("visibilitychange", stop);
     return () => {
-      page.removeEventListener("scroll", onScroll, true);
+      page.removeEventListener("scroll", onScroll);
       window.removeEventListener("blur", stop);
       document.removeEventListener("visibilitychange", stop);
       stop();
@@ -69,12 +70,13 @@ function App() {
     const tabsDisabled = !isLoggedIn && !isGuest;
 
   return (
-      <div className={`${appCSS["layout-web"]} ${isLoggedIn ? appCSS["has-notifications"] : ""}`}>
+      <div className={`${appCSS["layout-web"]} ${isLoggedIn || !auth.ready ? appCSS["has-notifications"] : ""}`}>
       <div className={appCSS["nav"]}>
           <Navigation
               feedScrolling={isHome && isFeedScrolling}
               tabsDisabled={tabsDisabled}
-              onSignOut={() => setGuest(false)}
+              sessionPending={!auth.ready}
+              onSignOut={resetGuest}
           />
       </div>
 
@@ -83,18 +85,28 @@ function App() {
               <Navigate to="/" replace/>
           )}
 
-          {access === "content" && (
+          {(access === "content" || access === "pending") && (
           <div className={appCSS["page-slot"]}>
             <div
               ref={pageRef}
               className={appCSS["page-render"]}
             >
-              <Router />
+              {access === "pending" ? (
+                <Skeleton kind="session" label="Checking your session" className={appCSS.sessionLoading}>
+                  <span className="skeleton-block h-4 w-32" aria-hidden="true" />
+                  <span className="skeleton-block mt-3 h-3 w-24" aria-hidden="true" />
+                </Skeleton>
+              ) : (
+                <div className={appCSS.pageContent} key={location.pathname}>
+                  <Suspense fallback={<PostSkeleton count={1} label="Loading page" />}>
+                    <Router />
+                  </Suspense>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-          {access === "pending" && <p role="status">Checking your session...</p>}
           {access === "forbidden" && <p role="alert">Cần quyền quản trị viên để quản lý mô hình.</p>}
           {access === "error" && (
           <div role="alert">

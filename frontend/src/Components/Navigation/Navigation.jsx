@@ -1,17 +1,20 @@
-import {useState} from "react";
+import {memo, useState} from "react";
 import {Link, NavLink, useNavigate} from "react-router-dom";
 import {toast} from "sonner";
 import {signOut, useAuth} from "../../config/auth";
-import {apiErrorMessage} from "../../config/api";
-import {MODEL_MANAGEMENT_PATH} from "../../config/pageAccess";
+import {apiErrorMessage, buildApiUrl} from "../../config/api";
+import {adminAppUrl} from "../../config/appLinks";
 import {assetUrl} from "../../config/assets";
+import {loadSearchPage, loadUserPage} from "../../routes/modules";
 import Notifications from "./Notifications";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "../ui/dropdown-menu";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger} from "../ui/dropdown-menu";
 import navcss from "./Navigation.module.css";
 
-export default function Navigation({feedScrolling = false, tabsDisabled = false, onSignOut}) {
+export default memo(function Navigation({feedScrolling = false, tabsDisabled = false, sessionPending = false, onSignOut}) {
   const [signingOut, setSigningOut] = useState(false);
   const { user } = useAuth();
+  const fallbackAvatar = assetUrl("default-avatar.png");
+  const avatar = user?.avatarUrl;
   const navigate = useNavigate();
   const restrictedTabProps = tabsDisabled ? {
     "aria-disabled": true,
@@ -62,6 +65,7 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
           <NavLink
             to="/search"
             {...restrictedTabProps}
+            onPointerEnter={() => { if (!tabsDisabled) void loadSearchPage().catch(() => {}); }}
             className={({ isActive }) =>
               `${navcss["iconprivate"]} ${isActive ? navcss["active"] : ""}`
             }
@@ -86,6 +90,7 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
           <NavLink
             to="/user"
             {...restrictedTabProps}
+            onPointerEnter={() => { if (!tabsDisabled) void loadUserPage().catch(() => {}); }}
             className={({ isActive }) =>
               `${navcss["iconprivate"]} ${isActive ? navcss["active"] : ""}`
             }
@@ -100,8 +105,8 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
         </div>
 
         <div className={navcss["bottom-bar"]}>
+          {sessionPending && <span className={navcss.accountPlaceholder} aria-hidden="true" />}
           {user && (
-            <div className={navcss["session"]}>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -112,21 +117,36 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
                     aria-busy={signingOut}
                     disabled={signingOut}
                   >
-                    {signingOut ? "…" : `@${user.username}`}
+                    <img
+                      alt=""
+                      width="36"
+                      height="36"
+                      src={avatar?.startsWith("/api/") ? buildApiUrl(avatar) : avatar || fallbackAvatar}
+                      onError={({currentTarget}) => {
+                        if (currentTarget.getAttribute("src") !== fallbackAvatar) currentTarget.src = fallbackAvatar;
+                      }}
+                    />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start">
+                <DropdownMenuContent side="top" align="start" className={navcss.accountMenu}>
+                  <DropdownMenuLabel className={navcss.accountIdentity}>
+                    <strong>{user.fullname || user.username}</strong>
+                    <span>@{user.username}</span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/user">Trang cá nhân</Link>
+                  </DropdownMenuItem>
                   {user.role === "ADMIN" && (
                     <DropdownMenuItem asChild>
-                      <Link to={MODEL_MANAGEMENT_PATH}>Quản lý mô hình</Link>
+                      <a href={adminAppUrl("/dashboard")}>Chuyển sang quản trị</a>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={logout} disabled={signingOut}>
-                    Sign out
+                    Đăng xuất
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
           )}
           <div
             className={`${navcss.duck} ${feedScrolling ? navcss.active : ""}`}
@@ -160,8 +180,9 @@ export default function Navigation({feedScrolling = false, tabsDisabled = false,
             </svg>
           </div>
         </div>
+          {sessionPending && <span className={navcss.notificationPlaceholder} aria-hidden="true" />}
           {user && <Notifications key={user.id}/>}
       </div>
     </nav>
   );
-}
+});

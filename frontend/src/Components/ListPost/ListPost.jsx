@@ -11,9 +11,10 @@ import { useAuth } from "../../config/auth";
 import { useLikes } from "../../config/useLikes";
 import { toggleShare } from "../../config/shares";
 import RepostIcon from "../RepostIcon";
+import { PostSkeleton } from "../Skeleton";
 const CONTENT_PREVIEW_LENGTH = 220;
 
-export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false, children }) {
+export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false }) {
   const [data, setData] = useState([]);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState(null);
@@ -179,9 +180,8 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
 
   return (
     <>
-      <div className={style.layout}>
-        {children}
-        {loading ? <p>Loading posts...</p> : loadError ? (
+      <div className={style.layout} aria-busy={loading || loadingMore}>
+        {loading ? <PostSkeleton /> : loadError ? (
           <div role="alert">
             <p>{loadError}</p>
             <Button
@@ -302,14 +302,16 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
         )}
         {!loading && nextCursor && (
           <div className={style.readMoreWrapper}>
+            {loadingMore && <PostSkeleton className={style.moreSkeleton} count={1} label="Loading more posts" />}
             {moreError && <p role="alert">{moreError}</p>}
             <button
               type="button"
               className={style.readMoreBtn}
               disabled={loadingMore}
+              aria-busy={loadingMore}
               onClick={() => fetchPosts(nextCursor)}
             >
-              {loadingMore ? "Loading more…" : "Load more"}
+              Load more
             </button>
           </div>
         )}

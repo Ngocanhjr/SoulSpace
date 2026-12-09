@@ -12,32 +12,39 @@
     margin-top: 20px;
     width: 60px;
     height: 60px;
-    transition: transform 0.5s ease;
-}
-
-.logo:hover {
-    transform: scale(1.09);
-    cursor: pointer;
 }
 
 .iconprivate {
+    position: relative;
     border-radius: 15px;
     padding: 7px 17px;
     width: 60px;
     height: 40px;
-    transition: background-color 0.5s ease;
+    transition: background-color 150ms ease-out, transform 120ms ease-out;
 }
 
 .iconprivate:hover {
-    animation: Hover 0.5s ease 0s 1 normal forwards;
     background-color: rgba(219, 217, 217, 0.733);
 }
+
+.iconprivate:active { transform: translateY(1px); }
 
 .iconprivate.active {
-    animation: Click 0.5s ease 0s 1 normal forwards;
     background-color: rgba(219, 217, 217, 0.733);
 }
 
+.iconprivate::before {
+    content: "";
+    position: absolute;
+    inset: 13px auto 13px 5px;
+    width: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+}
+
+.iconprivate.active::before { opacity: .75; }
 
 .notificationTrigger {
     position: fixed;
@@ -62,6 +69,7 @@
     box-shadow: 0 4px 16px rgb(0 0 0 / 14%);
     cursor: pointer;
     pointer-events: auto;
+    transition: background-color 150ms ease-out;
 }
 
 .notificationTrigger[data-state="closed"] .notificationTab:hover {
@@ -109,39 +117,8 @@
     clip-path: inset(-24px 0 -24px -24px);
 }
 
-.notificationPanel[data-state="open"] {
-    animation: none;
-}
-
-/* Animate the body so the menu's hover area stays in place. */
-.notificationPanel[data-state="open"] .notificationPanelBody {
-    animation: slideNotificationsOut 420ms ease-in-out both;
-}
-
 .notificationPanel[data-state="closed"] {
-    animation: slideNotificationsBack 170ms ease-in both;
     pointer-events: none;
-}
-
-@keyframes slideNotificationsOut {
-    from {
-        clip-path: inset(-24px 100% -24px 0);
-        transform: translateX(100%);
-    }
-}
-
-@keyframes slideNotificationsBack {
-    to {
-        clip-path: inset(-24px 100% -24px 0);
-        transform: translateX(100%);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .notificationPanel[data-state="closed"],
-    .notificationPanel[data-state="open"] .notificationPanelBody {
-        animation: none;
-    }
 }
 
 .iconprivate[aria-disabled="true"] {
@@ -168,6 +145,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 12px;
 }
 
 .duck {
@@ -201,27 +179,31 @@
     }
 }
 
-.session {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 64px;
-    margin-bottom: 14px;
-    font-size: 12px;
-    text-align: center;
+.accountTrigger {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, transform 120ms ease-out;
 }
 
-.accountTrigger {
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    padding: 6px 3px;
-    cursor: pointer;
+.accountTrigger img {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #ececeb;
 }
+
+.accountPlaceholder { width: 44px; height: 44px; }
+.notificationPlaceholder { display: none; }
+
+.accountTrigger:active { transform: translateY(1px); }
 
 .accountTrigger:hover,
 .accountTrigger[data-state="open"] {
@@ -238,6 +220,16 @@
     cursor: wait;
 }
 
+.accountMenu { width: min(16rem, calc(100vw - 1rem)); }
+
+.accountIdentity {
+    display: grid;
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
+
+.accountIdentity span { color: #646464; font-weight: 400; }
+
 @keyframes quackUpper {
     0%, 100% { transform: rotate(0deg); }
     50% { transform: rotate(-12deg); }
@@ -247,35 +239,6 @@
     0%, 100% { transform: rotate(0deg); }
     50% { transform: rotate(24deg); }
 }
-
-@keyframes Hover {
-    0% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.1);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-@keyframes Click {
-    0% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.1);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
 
 .searchIcon {
     width: 22px;
@@ -295,8 +258,14 @@
         flex: none;
     }
 
-    .session {
-        margin-bottom: 0;
+    .bottom-bar {
+        flex-direction: row;
+        gap: 5px;
+    }
+
+    .duck {
+        width: 27px;
+        height: 27px;
     }
 
     .logo {
@@ -321,6 +290,12 @@
         padding: 7px;
     }
 
+    .iconprivate::before {
+        inset: auto auto 2px calc(50% - 5px);
+        width: 10px;
+        height: 2px;
+    }
+
     .notificationTrigger {
         position: relative;
         inset: auto;
@@ -330,4 +305,11 @@
         margin-inline-start: 4px;
         margin-inline-end: -8px;
     }
+
+    .notificationPlaceholder { display: block; flex: 0 0 44px; margin-inline: 4px -8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iconprivate, .iconprivate::before, .accountTrigger, .notificationTab { transition: none; }
+    .iconprivate:active, .accountTrigger:active { transform: none; }
 }

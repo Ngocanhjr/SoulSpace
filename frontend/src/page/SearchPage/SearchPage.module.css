@@ -131,6 +131,7 @@
   border-bottom: 1px solid #f3f4f6;
   text-align: left;
   cursor: pointer;
+  transition: background-color 140ms ease-out;
 }
 
 .resultItem:last-child {
@@ -139,6 +140,10 @@
 
 .resultItem:hover {
   background: #f9fafb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultItem { transition: none; }
 }
 
 .avatar,

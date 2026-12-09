@@ -18,7 +18,7 @@ Hai frontend dùng cùng tài khoản SoulSpace, session `SOULSPACESESSION` và 
 - Nền `origin/master` tại `f59da52`. Giữ API, cấu hình mô hình, hàng đợi, worker và luồng Semantic Search hiện có.
 - Lấy `frontend-admin` từ bản đã có trong workspace, đối chiếu với `origin/CT244H/final-maintenance-integration` tại `dff1262`. Giữ font K2D, màu và bố cục sidebar, topbar, card, bảng và hộp thoại. Thay dữ liệu mô phỏng và cấu hình Figma Make bằng API và cấu hình Vite chạy được độc lập.
 - `ListPost.jsx` ở `dff1262` còn marker xung đột và giả định API luôn trả mảng. Bản tích hợp giữ xử lý mảng lẫn trang `{items,nextCursor}`, kiểm tra dữ liệu sai, nút thử lại, chống kết quả cũ khi đổi truy vấn, phân trang và lọc chủ đề từ master. `PostDetailPage` trên master đã có phân biệt 404 với lỗi tải và nút thử lại. `PostPage` đã nối các lần chọn ảnh và gọi validator dùng chung, nên tiếp tục dùng validator đó.
-- Dashboard Admin là giao diện chính. Menu và đường dẫn quản lý cũ chuyển sang `/#/models` trên frontend-admin.
+- Menu avatar của ADMIN mở `/#/dashboard` trên frontend-admin. Đường dẫn quản lý cũ vẫn chuyển sang `/#/models`. Dùng **Về SoulSpace** trong Admin để quay lại bảng tin.
 
 ## API và dữ liệu
 

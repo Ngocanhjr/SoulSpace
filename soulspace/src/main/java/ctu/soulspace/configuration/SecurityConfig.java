@@ -44,6 +44,7 @@ import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -103,6 +104,8 @@ public class SecurityConfig {
             ObjectProvider<GoogleLogin> googleProvider,
             @Value("${server.servlet.session.cookie.name:SOULSPACESESSION}") String cookieName)
             throws Exception {
+        var paths = PathPatternRequestMatcher.withDefaults();
+        var feed = paths.matcher("/api/v1/soulspaces");
         http.securityContext(
                         context ->
                                 context.securityContextRepository(contextRepository)
@@ -119,7 +122,10 @@ public class SecurityConfig {
                                 authorize
                                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
-                                        .requestMatchers("/api/v1/admin/**")
+                                        .requestMatchers(
+                                                paths.matcher("/api/v1/admin/**"),
+                                                request -> feed.matches(request)
+                                                        && request.getParameterMap().containsKey("topic"))
                                         .access((auth, request) -> {
                                             var principal = auth.get();
                                             boolean admin = principal != null && principal.isAuthenticated()

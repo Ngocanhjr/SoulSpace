@@ -35,7 +35,9 @@ async function receive<T>(path: string, options: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { code?: string } | null
     const code = body?.code ?? ''
-    if ((code === 'AUTH_REQUIRED' && path !== '/api/v1/auth/me') || (code === 'FORBIDDEN' && path.startsWith('/api/v1/admin/'))) {
+    const requiresSession = code === 'AUTH_REQUIRED' && path !== `${authPath}/me`
+    const lostAdmin = code === 'FORBIDDEN' && path.startsWith('/api/v1/admin/')
+    if (!options.signal?.aborted && (requiresSession || lostAdmin)) {
       window.dispatchEvent(new CustomEvent('admin-session-changed', { detail: response.status }))
     }
     throw new ApiError(response.status, code)

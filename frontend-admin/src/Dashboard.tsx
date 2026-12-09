@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Empty, Icon, ResourceState, SectionHead, Select, formatNumber, jobLabels, useResource } from './ui'
+import { Empty, Icon, ResourceState, SectionHead, Select, Skeleton, formatNumber, jobLabels, useResource } from './ui'
 
 export type Topic = {
   id: string | null
@@ -87,6 +87,25 @@ function JobChart({ jobs }: { jobs: Record<string, number> }) {
   </div>
 }
 
+function DashboardSkeleton() {
+  return <>
+    <div className="kpi-grid">{Array.from({ length: 8 }, (_, index) => <div className="kpi" key={index}>
+      <div className="skeleton-stack"><Skeleton width={96} /><Skeleton width={62} height={28} /><Skeleton width={56} /></div>
+      <Skeleton width={34} height={34} />
+    </div>)}</div>
+    <div className="grid-2">
+      <div className="panel skeleton-stack"><Skeleton width={144} /><Skeleton height={190} /></div>
+      <div className="panel skeleton-stack"><Skeleton width={125} /><div className="donut-layout">
+        <Skeleton className="skeleton-circle" width={150} height={150} /><div className="legend skeleton-stack"><Skeleton /><Skeleton /><Skeleton /></div>
+      </div></div>
+    </div>
+    <div className="grid-2 equal">
+      <div className="panel skeleton-stack"><Skeleton width={144} /><Skeleton height={190} /></div>
+      <div className="panel skeleton-stack"><Skeleton width={125} />{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} height={22} />)}</div>
+    </div>
+  </>
+}
+
 export default function Dashboard({ name, goTopic, goModels }: { name: string; goTopic: (topic: Topic) => void; goModels: () => void }) {
   const [days, setDays] = useState('7')
   const resource = useResource<DashboardData>(`/api/v1/admin/dashboard?days=${days}`)
@@ -104,7 +123,7 @@ export default function Dashboard({ name, goTopic, goModels }: { name: string; g
     ['Bài chưa gán chủ đề', data.unclassified, 'content'],
     ['Tác vụ đang chờ', data.jobs.PENDING, 'clock'],
     ['Tác vụ thất bại', data.jobs.FAILED, 'alert'],
-    ['Mô hình phân loại', active.loading ? 'Đang kiểm tra' : modelName, 'spark', modelNote],
+    ['Mô hình phân loại', modelName, 'spark', modelNote],
   ] : []
   const topics = data?.topics.filter(topic => topic.id !== null) ?? []
   const maxPosts = Math.max(1, ...topics.map(topic => topic.posts))
@@ -116,10 +135,12 @@ export default function Dashboard({ name, goTopic, goModels }: { name: string; g
         <option value="90">90 ngày gần nhất</option>
       </Select>
     </div>
-    <ResourceState {...resource} />
+    <ResourceState {...resource} skeleton={<DashboardSkeleton />} label="Đang tải tổng quan" />
     {data && <>
       <div className="kpi-grid">{kpis.map(([label, value, icon, note]) => <article className="kpi" key={label}>
-        <div><p>{label}</p><strong>{typeof value === 'number' ? formatNumber(value) : value}</strong>
+        <div><p>{label}</p><strong>{icon === 'spark' && active.loading
+          ? <span className="skeleton-frame" role="status" aria-label="Đang xác minh mô hình"><Skeleton width={94} height={27} /></span>
+          : typeof value === 'number' ? formatNumber(value) : value}</strong>
           {note && <span>{note}</span>}
         </div><div className="kpi-icon"><Icon name={icon} /></div>
       </article>)}</div>

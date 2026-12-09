@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {getPageAccess} from "./pageAccess.js";
+import {adminAppUrl} from "./appLinks.js";
 
 const anonymous = {user: null, ready: true, error: null};
 
@@ -37,4 +38,13 @@ test("only an ADMIN session can mount model management", () => {
             role === "ADMIN" ? "content" : "forbidden");
     }
     assert.equal(getPageAccess(anonymous, true, path), "prompt");
+});
+
+test("admin links respect the configured base and keep a same-host development fallback", () => {
+    const userHome = "http://devbox.local:5173/users/?view=feed#/";
+    assert.equal(adminAppUrl("/dashboard", userHome, ""), "http://devbox.local:5174/#/dashboard");
+    assert.equal(adminAppUrl("/dashboard", userHome, "https://example.test/workspace/"),
+        "https://example.test/workspace/#/dashboard");
+    assert.equal(adminAppUrl("/models", userHome, "/management/"),
+        "http://devbox.local:5173/management/#/models");
 });

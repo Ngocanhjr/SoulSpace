@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { errorMessage, request } from './api'
 import type { Topic } from './Dashboard'
 import {
   Avatar, Badge, Button, Empty, Icon, Pagination, ResourceState, Search, SectionHead,
-  Select, formatNumber, formatTime, jobLabels, useResource,
+  Select, Skeleton, TableSkeleton, formatNumber, formatTime, jobLabels, useResource,
 } from './ui'
 
 const admin = '/api/v1/admin'
+const postColumns = ['Bài viết', 'Tác giả', 'Thời gian đăng', 'Lượt thích', 'Bình luận', 'Chủ đề', 'Phân loại', 'Hiển thị']
 
 type Post = {
   id: string
@@ -45,9 +46,10 @@ function ClassificationBadge({ post }: { post: Post }) {
   </Badge>
 }
 
-function Topics({ select, topics }: { select: (topic: Topic) => void; topics: Topic[] }) {
+function Topics({ select, resource }: { select: (topic: Topic) => void; resource: ReturnType<typeof useResource<Topic[]>> }) {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('posts')
+  const topics = resource.data ?? []
   const filtered = topics.filter(topic => topic.name.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')))
     .sort((a, b) => {
       if (a.id === null || b.id === null) return Number(a.id === null) - Number(b.id === null)
@@ -65,6 +67,13 @@ function Topics({ select, topics }: { select: (topic: Topic) => void; topics: To
         </Select>
       </div>
     </div>
+    <ResourceState {...resource} label="Đang tải chủ đề" skeleton={<div className="topic-grid">
+      {Array.from({ length: 6 }, (_, index) => <div className="topic-card skeleton-topic" key={index}>
+        <Skeleton width={34} height={34} /><Skeleton width="55%" height={20} />
+        <div className="topic-counts"><Skeleton width="55%" height={32} /><Skeleton width="55%" height={32} /></div>
+        <Skeleton width={100} />
+      </div>)}
+    </div>} />
     {filtered.length ? <div className="topic-grid">{filtered.map(topic =>
       <article className="topic-card" key={topic.slug}>
         <div className="topic-top"><span className="topic-icon"><Icon name={topic.id ? 'content' : 'clock'} /></span></div>
@@ -74,7 +83,7 @@ function Topics({ select, topics }: { select: (topic: Topic) => void; topics: To
           <div><strong>{formatNumber(topic.comments)}</strong><span>Bình luận</span></div>
         </div>
         <div className="topic-foot"><Button variant="link" onClick={() => select(topic)}>Xem bài viết <Icon name="arrow" size={15} /></Button></div>
-      </article>)}</div> : <Empty title="Không tìm thấy chủ đề" text="Hãy thử một từ khóa khác." />}
+      </article>)}</div> : resource.data && <Empty title="Không tìm thấy chủ đề" text="Hãy thử một từ khóa khác." />}
   </>
 }
 
@@ -110,11 +119,10 @@ function Posts({ topic, openPost, back }: { topic: Topic; openPost: (id: string)
         <option value="comments">Nhiều bình luận nhất</option>
       </Select>
     </form>
-    <ResourceState {...resource} />
+    <ResourceState {...resource} label="Đang tải bài viết" skeleton={<TableSkeleton columns={postColumns} />} />
     {data && <>
       {data.items.length ? <div className="table-shell"><table>
-        <thead><tr><th>Bài viết</th><th>Tác giả</th><th>Thời gian đăng</th><th>Lượt thích</th>
-          <th>Bình luận</th><th>Chủ đề</th><th>Phân loại</th><th>Hiển thị</th></tr></thead>
+        <thead><tr>{postColumns.map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{data.items.map(post => <tr key={post.id}>
           <td><button className="back-link content-preview post-open" onClick={() => openPost(post.id)}>{post.content || 'Bài viết có ảnh'}</button></td>
           <td><div className="author"><Avatar name={post.author} /><span>{post.author}</span></div></td>
@@ -156,10 +164,28 @@ function CommentTree({ comments }: { comments: Comment[] }) {
   return <div className="table-shell">{branch(null)}</div>
 }
 
+function PostDetailSkeleton() {
+  return <>
+    <article className="social-post skeleton-stack">
+      <div className="author"><Skeleton className="skeleton-circle" width={30} height={30} /><Skeleton width={124} height={18} /></div>
+      <Skeleton width="92%" /><Skeleton width="54%" />
+      <div className="post-meta"><Skeleton width={86} /><Skeleton width={78} /></div>
+    </article>
+    <section className="panel skeleton-stack"><Skeleton width={125} /><Skeleton width={80} height={24} /></section>
+    <SectionHead title="Bình luận" />
+    <div className="table-shell"><div className="comment-thread">
+      {Array.from({ length: 3 }, (_, index) => <div className="admin-comment skeleton-stack" key={index}>
+        <div className="author"><Skeleton className="skeleton-circle" width={30} height={30} /><Skeleton width={110} /></div>
+        <Skeleton width="62%" />
+      </div>)}
+    </div></div>
+  </>
+}
+
 function PostDetail({ id, topics, back, topic }: { id: string; topics: Topic[]; back: () => void; topic: Topic }) {
   const path = `${admin}/posts/${id}`
   const resource = useResource<DetailData>(path)
-  const [action, setAction] = useState<'assign' | 'retry' | null>(null)
+  const [action, setAction] = useState<'assign' | 'retry'>('assign')
   const [selected, setSelected] = useState<string[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -168,25 +194,21 @@ function PostDetail({ id, topics, back, topic }: { id: string; topics: Topic[]; 
   const data = resource.data
   const post = data?.post
 
-  useEffect(() => {
-    if (action) dialog.current?.showModal()
-  }, [action])
-
   function ask(next: 'assign' | 'retry') {
     setSelected(post?.categories.map(category => category.id) ?? [])
     setError('')
     setFeedback('')
     setAction(next)
+    dialog.current?.showModal()
   }
 
   function close() {
     dialog.current?.close()
-    setAction(null)
   }
 
   async function confirm(event: FormEvent) {
     event.preventDefault()
-    if (pending || !action || (action === 'assign' && !selected.length)) return
+    if (pending || (action === 'assign' && !selected.length)) return
     setPending(true)
     setError('')
     try {
@@ -216,8 +238,8 @@ function PostDetail({ id, topics, back, topic }: { id: string; topics: Topic[]; 
       <Button disabled={post.categoryMode === 'MANUAL' || !post.content.trim()} onClick={() => ask('retry')}>Phân loại lại</Button>
       <Button variant="primary" disabled={!topics.length} onClick={() => ask('assign')}>Gán chủ đề thủ công</Button>
     </div>}</div>
-    {feedback && <p role="status" className="panel">{feedback}</p>}
-    <ResourceState {...resource} />
+    {feedback && <div className="notice-toast"><p role="status">{feedback}</p><Button variant="ghost" icon="x" aria-label="Đóng thông báo" onClick={() => setFeedback('')} /></div>}
+    <ResourceState {...resource} label="Đang tải chi tiết và bình luận" skeleton={<PostDetailSkeleton />} />
     {data && post && <>
       <article className="social-post">
         <div className="post-author"><Avatar name={post.author} dark /><div><strong>{post.author}</strong>
@@ -239,8 +261,8 @@ function PostDetail({ id, topics, back, topic }: { id: string; topics: Topic[]; 
       <SectionHead title="Bình luận" />
       <CommentTree comments={data.comments} />
     </>}
-    {action && <dialog className="modal admin-dialog" ref={dialog} aria-labelledby="post-action-title"
-      onCancel={event => { event.preventDefault(); if (!pending) close() }}>
+    <dialog className="modal admin-dialog" ref={dialog} aria-labelledby="post-action-title"
+      onCancel={event => { if (pending) event.preventDefault() }}>
       <form onSubmit={confirm}>
         <div className="modal-head"><h2 id="post-action-title">{action === 'assign' ? 'Gán chủ đề thủ công' : 'Phân loại lại bài viết'}</h2></div>
         <div className="modal-body">
@@ -256,10 +278,10 @@ function PostDetail({ id, topics, back, topic }: { id: string; topics: Topic[]; 
           </> : <p>Bài viết sẽ được đưa vào hàng đợi và xử lý bằng mô hình đang hoạt động.</p>}
           {error && <p role="alert" className="danger-text">{error}</p>}
         </div>
-        <div className="modal-actions"><Button onClick={close} disabled={pending}>Hủy</Button><Button type="submit" variant="primary"
+        <div className="modal-actions"><Button onClick={close} disabled={pending} autoFocus>Hủy</Button><Button type="submit" variant="primary"
           disabled={pending || (action === 'assign' && !selected.length)}>{pending ? 'Đang xử lý…' : 'Xác nhận'}</Button></div>
       </form>
-    </dialog>}
+    </dialog>
   </>
 }
 
@@ -270,15 +292,14 @@ export default function Content({ topic, setTopic, postId, setPostId }: {
   setPostId: (id: string | null) => void
 }) {
   const resource = useResource<Topic[]>(`${admin}/topics`)
-  return <div className="page">
-    {!resource.data && <ResourceState {...resource} />}
-    {resource.data && (topic
+  return <div className="page content-enter" key={postId ?? topic?.slug ?? 'topics'}>
+    {topic
       ? postId
-        ? <PostDetail key={postId} id={postId} topic={topic} topics={resource.data.filter(item => item.id !== null)} back={() => {
+        ? <PostDetail id={postId} topic={topic} topics={resource.data?.filter(item => item.id !== null) ?? []} back={() => {
           resource.refresh()
           setPostId(null)
         }} />
-        : <Posts key={topic.slug} topic={topic} openPost={setPostId} back={() => setTopic(null)} />
-      : <Topics topics={resource.data} select={setTopic} />)}
+        : <Posts topic={topic} openPost={setPostId} back={() => setTopic(null)} />
+      : <Topics resource={resource} select={setTopic} />}
   </div>
 }

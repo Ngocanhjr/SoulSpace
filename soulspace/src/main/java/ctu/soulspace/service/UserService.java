@@ -85,7 +85,7 @@ public class UserService {
                 userRepository
                         .findById(userId)
                         .orElseThrow(() -> new AppException(ErrorCode.AUTH_REQUIRED));
-        return new LoginUserResponse(user.getId(), user.getUsername(), avatarUrl(user),
+        return new LoginUserResponse(user.getId(), user.getUsername(), user.getFullname(), avatarUrl(user),
                 userRepository.isTopicAdmin(userId) ? "ADMIN" : "USER");
     }
 

@@ -12,6 +12,7 @@ import CommentPopup from "../../Components/Comment/CommentPopup.jsx";
 import style from "./PostDetailPage.module.css";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../../Components/Timestamp";
+import { PostSkeleton } from "../../Components/Skeleton";
 
 export default function PostDetailPage() {
   const { postId } = useParams();
@@ -139,9 +140,21 @@ export default function PostDetailPage() {
     }
   };
 
-  if (loading) {
-    return <div className={style.state}>Loading posts...</div>;
-  }
+  const heading = (
+    <div className={style.topBar}>
+      <button type="button" className={style.backButton} aria-label="Back" onClick={handleBack}>
+        <ArrowLeft size={18} />
+      </button>
+      <h1 className={style.title}>Posts</h1>
+    </div>
+  );
+
+  if (loading) return (
+    <div className={style.wrapper}>
+      {heading}
+      <div className={style.card}><PostSkeleton count={1} label="Loading post" /></div>
+    </div>
+  );
 
   if (loadFailed) {
     return (
@@ -167,16 +180,7 @@ export default function PostDetailPage() {
   return (
     <>
       <div className={style.wrapper}>
-        <div className={style.topBar}>
-          <button
-            type="button"
-            className={style.backButton}
-            onClick={handleBack}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <h1 className={style.title}>Posts</h1>
-        </div>
+        {heading}
 
         <div className={style.card}>
           <div className={style.header}>

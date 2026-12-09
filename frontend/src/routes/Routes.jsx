@@ -1,34 +1,31 @@
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { Routes, Route, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../config/auth";
 import HomePage from "../page/HomePage/HomePage.jsx";
 import PostPage from "../page/PostPage/PostPage.jsx";
-import UserPage from "../page/UserPage/UserPage.jsx";
-import SearchPage from "../page/SearchPage/SearchPage.jsx";
 import PublicProfilePage from "../page/PublicProfilePage/PublicProfilePage.jsx";
 import SignIn from "../page/SignInPage/SignIn.jsx";
 import SignUp from "../page/SignUpPage/SignUp.jsx";
 import PostDetailPage from "../page/PostDetailPage/PostDetailPage.jsx";
 import GooglePage from "../page/SignInPage/GooglePage.jsx";
 import {MODEL_MANAGEMENT_PATH} from "../config/pageAccess";
+import {adminAppUrl} from "../config/appLinks";
+import {loadSearchPage, loadUserPage} from "./modules";
+
+const UserPage = lazy(loadUserPage);
+const SearchPage = lazy(loadSearchPage);
 
 function AdminRedirect() {
-  const fallback = new URL(window.location.href);
-  fallback.port = "5174";
-  fallback.pathname = "/";
-  fallback.search = "";
-  const adminUrl = new URL(import.meta.env.VITE_ADMIN_APP_URL || fallback);
-  adminUrl.hash = "/models";
-  useEffect(() => { window.location.replace(adminUrl.href); }, [adminUrl.href]);
-  return <p role="status">Đang mở <a href={adminUrl.href}>Quản lý mô hình</a>…</p>;
+  const adminUrl = adminAppUrl("/models");
+  useEffect(() => { window.location.replace(adminUrl); }, [adminUrl]);
+  return <p role="status">Đang mở <a href={adminUrl}>Quản lý mô hình</a>…</p>;
 }
 
 function ProfileRoute() {
   const { userId } = useParams();
-  const { user, ready } = useAuth();
+  const { user } = useAuth();
   const [params] = useSearchParams();
 
-  if (!ready) return <p role="status">Checking your session...</p>;
   if (user?.id === userId && params.get("preview") !== "public") {
     return <Navigate to="/user" replace />;
   }

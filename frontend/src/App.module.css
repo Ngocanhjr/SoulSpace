@@ -43,10 +43,22 @@ box-shadow: 10px 10px 46px -21px rgba(0, 0, 0, 0.75);
   display: flex;
   /* justify-content: center; */
   align-items: flex-start;
-  animation: pop 0.2s ease 0s normal forwards;
   padding: 20px;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.pageContent {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  animation: pageEnter 180ms ease-out;
+}
+
+.sessionLoading {
+  margin: auto;
+  display: grid;
+  justify-items: center;
 }
 
 .page-render.post-state {
@@ -83,14 +95,12 @@ box-shadow: 10px 10px 46px -21px rgba(0, 0, 0, 0.75);
   }
 }
 
-@keyframes pop {
-	0% {
-		transform: scale(0.5);
-	}
+@keyframes pageEnter {
+  from { opacity: .72; transform: translateY(6px); }
+}
 
-	100% {
-		transform: scale(1);
-	}
+@media (prefers-reduced-motion: reduce) {
+  .pageContent { animation: none; }
 }
 
 

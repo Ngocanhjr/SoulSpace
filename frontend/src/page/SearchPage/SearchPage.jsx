@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import style from "./SearchPage.module.css";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import { useAuth } from "../../config/auth";
+import { Skeleton } from "../../Components/Skeleton";
 import {
   readSearchHistory,
   writeSearchHistory,
@@ -291,9 +292,8 @@ export default function SearchPage() {
             <SearchSection
               title="Posts"
               count={suggestedPosts.length}
-              emptyMessage={postSuggestionsLoading
-                ? "Đang tìm bài gần nghĩa..."
-                : postSuggestionError || "Không có gợi ý bài viết phù hợp."}
+              loading={postSuggestionsLoading}
+              emptyMessage={postSuggestionError || "Không có gợi ý bài viết phù hợp."}
             >
               {suggestedPosts.map((post) => (
                 <PostResult key={post.id} post={post} onOpen={(postId) => handleOpenPost(postId, true)} />
@@ -366,9 +366,8 @@ export default function SearchPage() {
             <SearchSection
               title="People"
               count={searchedPeopleResults.length}
-              emptyMessage={peopleSearching
-                ? "Đang tìm người dùng..."
-                : peopleError || "Không tìm thấy người dùng phù hợp."}
+              loading={peopleSearching}
+              emptyMessage={peopleError || "Không tìm thấy người dùng phù hợp."}
             >
               {searchedPeopleResults.map((user) => (
                 <button
@@ -390,13 +389,13 @@ export default function SearchPage() {
               ))}
             </SearchSection>
 
-            {searching && <p role="status">Đang tìm bài gần nghĩa...</p>}
             {searchError && <p role="alert">{searchError}</p>}
             {needsLogin && <a href={buildApiUrl("/login")}>Đăng nhập backend</a>}
-            {!searching && !searchError && (
+            {!searchError && (
               <SearchSection
                 title="Posts"
                 count={searchedPostResults.length}
+                loading={searching}
                 emptyMessage="No matching posts found."
               >
                 {searchedPostResults.map((post) => (
@@ -432,7 +431,7 @@ function PostResult({ post, onOpen }) {
   );
 }
 
-function SearchSection({ title, count, children, emptyMessage }) {
+function SearchSection({ title, count, loading, children, emptyMessage }) {
   const hasContent = Array.isArray(children)
     ? children.length > 0
     : Boolean(children);
@@ -441,10 +440,20 @@ function SearchSection({ title, count, children, emptyMessage }) {
     <section className={style.section}>
       <div className={style.sectionHeader}>
         <h2>{title}</h2>
-        <span>{count}</span>
+        <span>{loading ? "–" : count}</span>
       </div>
 
-      {hasContent ? children : <div className={style.emptySection}>{emptyMessage}</div>}
+      {loading ? (
+        <Skeleton kind="search" label={`Loading ${title.toLowerCase()}`}>
+          <div className={style.resultItem} aria-hidden="true">
+            <span className="skeleton-block size-[54px] shrink-0 rounded-lg" />
+            <div className="grow">
+              <span className="skeleton-block h-3 w-24" />
+              <span className="skeleton-block mt-2 h-3 w-3/4" />
+            </div>
+          </div>
+        </Skeleton>
+      ) : hasContent ? children : <div className={style.emptySection}>{emptyMessage}</div>}
     </section>
   );
 }

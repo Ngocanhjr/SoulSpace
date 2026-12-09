@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import style from "./PublicProfilePage.module.css";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import ListPost from "../../Components/ListPost/ListPost";
+import { ProfileSkeleton } from "../../Components/Skeleton";
 
 export default function PublicProfilePage() {
   const { userId } = useParams();
@@ -21,31 +22,30 @@ export default function PublicProfilePage() {
   );
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const fetchProfile = async () => {
       try {
         setLoading(true);
         setLoadError("");
 
-        const userResponse = await api.get(`/api/v1/users/${userId}`);
-        if (!active) return;
+        const userResponse = await api.get(`/api/v1/users/${userId}`, { signal });
+        if (signal.aborted) return;
         setUser(userResponse.data || null);
       } catch (error) {
-        if (!active) return;
+        if (signal.aborted) return;
         setLoadError(apiErrorMessage(error, "Unable to load this profile."));
         setUser(null);
         setPosts([]);
       } finally {
-        if (active) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     };
 
     if (userId) {
       fetchProfile();
     }
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [userId]);
 
   const handleBack = () => {
@@ -57,27 +57,18 @@ export default function PublicProfilePage() {
     navigate(-1);
   };
 
-  if (loading) {
-    return <div className={style.stateBox}>Loading profile...</div>;
-  }
-
-  if (!user) {
-    return (
-      <div role="alert" className={style.stateBox}>
-        {loadError || "User not found."}
-      </div>
-    );
-  }
-
   return (
     <div className={style.page}>
       <div className={style.header}>
-        <button type="button" className={style.backButton} onClick={handleBack}>
+        <button type="button" className={style.backButton} aria-label="Back" onClick={handleBack}>
           <ArrowLeft size={18} />
         </button>
         <h1>Profile</h1>
       </div>
 
+      {loading ? <ProfileSkeleton className={style.profileCard} avatarClassName={style.avatar} /> : !user ? (
+        <div role="alert" className={style.stateBox}>{loadError || "User not found."}</div>
+      ) : <>
       <section className={style.profileCard}>
         <img
           src={user.userAvatarUrl || DEFAULT_AVATAR_URL}
@@ -103,6 +94,7 @@ export default function PublicProfilePage() {
           onPostsLoaded={setPosts}
         />
       </section>
+      </>}
     </div>
   );
 }

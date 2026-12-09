@@ -3,6 +3,7 @@ import {Bell} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {api, apiErrorMessage} from "../../config/api";
 import Timestamp from "../Timestamp";
+import { Skeleton } from "../Skeleton";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -203,7 +204,12 @@ export default function Notifications() {
                                       aria-label="Unread"/>}
                         </DropdownMenuItem>
                     ))}
-                    {loading && <p className="px-3 py-2 text-sm" role="status">Loading notifications…</p>}
+                    {loading && !items.length && (
+                        <Skeleton kind="notifications" label="Loading notifications" className="grid gap-2 px-3 py-2">
+                            <span className="skeleton-block h-3 w-4/5" aria-hidden="true"/>
+                            <span className="skeleton-block h-2.5 w-2/5" aria-hidden="true"/>
+                        </Skeleton>
+                    )}
                     {!items.length && !busy && !error && <p className="px-3 py-2 text-sm">No notifications yet.</p>}
                     {nextCursor && (
                         <DropdownMenuItem className="justify-center font-medium" disabled={busy} onSelect={(event) => {

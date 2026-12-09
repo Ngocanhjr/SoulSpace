@@ -158,3 +158,47 @@
 body.modal-open {
   overflow: hidden;
 }
+
+@layer components {
+  .skeleton-block {
+    display: block;
+    border-radius: 5px;
+    background: #eaeaea;
+  }
+}
+
+.skeleton { animation: showSkeleton 140ms step-end both; }
+
+@keyframes showSkeleton {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+[data-slot="dropdown-menu-content"][data-state="open"],
+[data-slot="dropdown-menu-sub-content"][data-state="open"],
+[data-slot="alert-dialog-content"][data-state="open"] {
+  animation: overlayEnter 160ms ease-out both;
+}
+
+[data-slot="dropdown-menu-content"][data-state="closed"],
+[data-slot="dropdown-menu-sub-content"][data-state="closed"],
+[data-slot="alert-dialog-content"][data-state="closed"] {
+  animation: overlayExit 130ms ease-in both;
+}
+
+[data-slot="alert-dialog-overlay"][data-state="open"] { animation: overlayFadeIn 160ms ease-out both; }
+[data-slot="alert-dialog-overlay"][data-state="closed"] { animation: overlayFadeOut 130ms ease-in both; }
+
+@keyframes overlayEnter { from { opacity: 0; transform: translateY(4px); } }
+@keyframes overlayExit { to { opacity: 0; transform: translateY(4px); } }
+@keyframes overlayFadeIn { from { opacity: 0; } }
+@keyframes overlayFadeOut { to { opacity: 0; } }
+
+.soulspace-toaster [data-sonner-toast]:not([data-swiping="true"]) { transition-duration: 160ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dropdown-menu-content"][data-state],
+  [data-slot="dropdown-menu-sub-content"][data-state],
+  [data-slot="alert-dialog-content"][data-state],
+  [data-slot="alert-dialog-overlay"][data-state] { animation: none; }
+}
