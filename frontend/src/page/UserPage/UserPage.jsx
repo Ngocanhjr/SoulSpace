@@ -47,9 +47,9 @@ import {
 } from "../../Components/ui/alert-dialog";
 import "./UserPage.css";
 
-const MAX_IMAGES = 10;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_CONTENT_LENGTH = 5_000;
+import { MAX_POST_IMAGES, validPostContent, validPostImages } from "../../config/postValidation";
+
+const EMPTY_POST_FILTERS = { q: "", published: "" };
 const imageUrl = (url) =>
   url?.startsWith("/api/") ? buildApiUrl(url) : url || DEFAULT_AVATAR_URL;
 
@@ -70,14 +70,7 @@ function PostEditor({ post, onClose, onSave }) {
   function select(event) {
     const selected = Array.from(event.target.files);
     event.target.value = "";
-    if (
-      remaining.length + files.length + selected.length > MAX_IMAGES ||
-      selected.some(
-        (file) =>
-          !["image/jpeg", "image/png"].includes(file.type) ||
-          file.size > MAX_IMAGE_BYTES,
-      )
-    ) {
+    if (!validPostImages(selected, remaining.length + files.length)) {
       setError("Up to 10 JPEG/PNG images, each no larger than 10 MiB.");
       return;
     }
@@ -88,10 +81,7 @@ function PostEditor({ post, onClose, onSave }) {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (
-      (!content.trim() && !remaining.length && !files.length) ||
-      Array.from(content.trim()).length > MAX_CONTENT_LENGTH
-    ) {
+    if (!validPostContent(content, remaining.length + files.length)) {
       setError(
         "Add text or images. Text must be no longer than 5,000 characters.",
       );
@@ -204,7 +194,7 @@ function PostEditor({ post, onClose, onSave }) {
             <div className="profile-upload-heading">
               <span>Add images</span>
               <span className="profile-upload-count" aria-live="polite">
-                {remaining.length + files.length}/{MAX_IMAGES} images
+                {remaining.length + files.length}/{MAX_POST_IMAGES} images
               </span>
             </div>
             <label className="profile-upload-picker">
@@ -264,6 +254,11 @@ export default function UserPage() {
   const [profile, setProfile] = useState(null);
   const [methods, setMethods] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [draftFilters, setDraftFilters] = useState(EMPTY_POST_FILTERS);
+  const [postFilters, setPostFilters] = useState(EMPTY_POST_FILTERS);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsError, setPostsError] = useState("");
+  const [postsRevision, setPostsRevision] = useState(0);
   const [shares, setShares] = useState([]);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
@@ -292,6 +287,7 @@ export default function UserPage() {
   const likes = useLikes(id, (path, next) =>
     updatePost(path.split("/")[4], next),
   );
+  const filtersActive = Boolean(postFilters.q || postFilters.published);
 
   async function share(post) {
     if (shareRequests.current.has(post.id)) return;
@@ -323,18 +319,17 @@ export default function UserPage() {
       setLoading(true);
       const results = await Promise.allSettled([
         api.get(`/api/v1/users/${id}`, { signal }),
-        api.get(`/api/v1/blogs/${id}/all`, { signal }),
         api.get(`/api/v1/users/${id}/shared-blogs`, { signal }),
         api.get("/api/v1/auth/methods", { signal }),
       ]);
       if (signal?.aborted) return;
       const nextErrors = {};
-      const names = ["profile", "posts", "shares", "methods"];
-      const setters = [setProfile, setPosts, setShares, setMethods];
+      const names = ["profile", "shares", "methods"];
+      const setters = [setProfile, setShares, setMethods];
       results.forEach((result, index) => {
         if (result.status === "fulfilled")
           setters[index](
-            index === 0 || index === 3
+            index !== 1
               ? result.value.data
               : result.value.data.map((post) => {
                   const postId = post.blogId || post.id;
@@ -366,12 +361,46 @@ export default function UserPage() {
     setMethods(null);
     setPosts([]);
     setShares([]);
+    setDraftFilters(EMPTY_POST_FILTERS);
+    setPostFilters(EMPTY_POST_FILTERS);
     setDialog(null);
     setCommentPostId(null);
     setCurrentPassword("");
     if (ready && id) load(controller.signal);
     return () => controller.abort();
   }, [id, ready, load]);
+
+  useEffect(() => {
+    if (!ready || !id) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const read = likes.startRead();
+    setPostsLoading(true);
+    setPostsError("");
+    api
+      .get(`/api/v1/blogs/${id}/all`, {
+        signal,
+        params: {
+          q: postFilters.q || undefined,
+          published: postFilters.published || undefined,
+        },
+      })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        setPosts(data.map((post) => likes.merge(
+          `/api/v1/blogs/${post.id}/like`,
+          { ...post, liked: post.likedUserIds?.includes(id) || false },
+          read,
+        )));
+      })
+      .catch((failure) => {
+        if (!signal.aborted) setPostsError(apiErrorMessage(failure, "Unable to load your posts."));
+      })
+      .finally(() => {
+        if (!signal.aborted) setPostsLoading(false);
+      });
+    return () => controller.abort();
+  }, [id, ready, likes, postFilters, postsRevision]);
 
   function closeDialog() {
     if (busy) return;
@@ -437,6 +466,7 @@ export default function UserPage() {
     setPosts((current) =>
       current.map((item) => (item.id === post.id ? post : item)),
     );
+    if (filtersActive) setPostsRevision((value) => value + 1);
     reloadShares();
   }
 
@@ -519,6 +549,7 @@ export default function UserPage() {
             : item,
         ),
       );
+      if (filtersActive) setPostsRevision((value) => value + 1);
       reloadShares();
       toast.success(
         data.published
@@ -557,6 +588,8 @@ export default function UserPage() {
 
   const sharedTab = tab === "shares";
   const items = sharedTab ? shares : posts;
+  const contentLoading = loading || (!sharedTab && postsLoading);
+  const contentError = (sharedTab ? errors.shares : postsError) || errors.profile || errors.methods;
   return (
     <main className="profile-page">
       <header className="profile-topbar">
@@ -644,22 +677,60 @@ export default function UserPage() {
       <section
         className="profile-posts"
         aria-label={sharedTab ? "Reposted posts" : "Your posts"}
-        aria-busy={loading}
+        aria-busy={contentLoading}
       >
-        {(errors[tab] || errors.profile || errors.methods) && (
+        {!sharedTab && (
+          <form className="profile-post-filters" onSubmit={(event) => {
+            event.preventDefault();
+            setPostFilters({ ...draftFilters, q: draftFilters.q.trim() });
+          }}>
+            <label>
+              Search your posts
+              <input
+                type="search"
+                value={draftFilters.q}
+                maxLength={200}
+                onChange={(event) => setDraftFilters({ ...draftFilters, q: event.target.value })}
+              />
+            </label>
+            <label>
+              Visibility
+              <select
+                value={draftFilters.published}
+                onChange={(event) => setDraftFilters({ ...draftFilters, published: event.target.value })}
+              >
+                <option value="">All posts</option>
+                <option value="true">Public</option>
+                <option value="false">Only me</option>
+              </select>
+            </label>
+            <Button size="sm" type="submit" disabled={busy}>Apply filters</Button>
+            <Button size="sm" variant="outline" type="button" disabled={busy} onClick={() => {
+              setDraftFilters(EMPTY_POST_FILTERS);
+              setPostFilters(EMPTY_POST_FILTERS);
+            }}>Clear filters</Button>
+          </form>
+        )}
+        {contentError && (
           <div className="profile-inline-error" role="alert">
-            <p>{errors[tab] || errors.profile || errors.methods}</p>
-            <Button variant="outline" onClick={() => load()} disabled={loading}>
+            <p>{contentError}</p>
+            <Button variant="outline" onClick={() => {
+              if (sharedTab || errors.profile || errors.methods) load();
+              if (!sharedTab && postsError) setPostsRevision((value) => value + 1);
+            }} disabled={contentLoading}>
               Reload
             </Button>
           </div>
         )}
-        {loading && (
+        {contentLoading && (
           <p role="status" className="profile-loading">
             Loading…
           </p>
         )}
-        {!items.length && !loading && !errors[tab] && (
+        {!items.length && !contentLoading && !contentError && !sharedTab && filtersActive && (
+          <div className="profile-empty"><h3>No matching posts</h3></div>
+        )}
+        {!items.length && !contentLoading && !contentError && (sharedTab || !filtersActive) && (
           <div className="profile-empty">
             <h3>{sharedTab ? "No reposts yet" : "Your story starts here"}</h3>
             <p>
@@ -674,7 +745,7 @@ export default function UserPage() {
             </Button>
           </div>
         )}
-        {items.map((post) => {
+        {(sharedTab || (!postsLoading && !postsError)) && items.map((post) => {
           const postId = sharedTab ? post.blogId : post.id;
           return (
             <article className="profile-post" key={postId}>

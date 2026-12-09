@@ -13,14 +13,21 @@ import { toggleShare } from "../../config/shares";
 import RepostIcon from "../RepostIcon";
 const CONTENT_PREVIEW_LENGTH = 220;
 
-export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded }) {
+export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false }) {
   const [data, setData] = useState([]);
   const [isCommentPopupOpen, setIsCommentPopupOpen] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState(null);
   const [expandedPosts, setExpandedPosts] = useState({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+<<<<<<< HEAD
   const [loadAttempt, setLoadAttempt] = useState(0);
+=======
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
+  const activeRequest = useRef(null);
+>>>>>>> e0f07ca696dccfe5c22b871541fab773d6e80061
 
   const { user } = useAuth();
   const currentUserId = user?.id || "";
@@ -32,10 +39,16 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
     setData((rows) => rows.map((post) => path === "/api/v1/blogs/" + post.id + "/like" ? { ...post, ...next } : post));
   });
 
-  const fetchPosts = useCallback(async (signal) => {
+  const fetchPosts = useCallback(async (cursor = null) => {
+    if (activeRequest.current) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
+    const setPending = cursor ? setLoadingMore : setLoading;
+    const setError = cursor ? setMoreError : setLoadError;
     const read = likes.startRead();
-    setLoading(true);
-    setLoadError("");
+    setPending(true);
+    setError("");
     try {
       const rs = await api.get(sourceUrl, { signal });
       if (signal.aborted) return;
@@ -61,21 +74,50 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
         sharesCount: post.sharesCount || 0,
       }, read));
 
-      setData(processedData);
-      onPostsLoaded?.(processedData);
+      if (cursor) {
+        setData((current) => {
+          const ids = new Set(current.map((post) => post.id));
+          return [...current, ...processedData.filter((post) => !ids.has(post.id))];
+        });
+      } else {
+        setData(processedData);
+        onPostsLoaded?.(processedData);
+      }
+      setNextCursor(paginated ? payload.nextCursor : null);
     } catch (error) {
       if (signal.aborted) return;
+<<<<<<< HEAD
       setLoadError(apiErrorMessage(error, "Unable to load posts."));
     } finally {
       if (!signal.aborted) setLoading(false);
+=======
+      setError(apiErrorMessage(error, cursor ? "Unable to load more posts." : "Unable to load posts."));
+    } finally {
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setPending(false);
+      }
+>>>>>>> e0f07ca696dccfe5c22b871541fab773d6e80061
     }
-  }, [currentUserId, likes, sourceUrl, onPostsLoaded]);
+  }, [currentUserId, likes, sourceUrl, onPostsLoaded, paginated]);
 
   useEffect(() => {
+<<<<<<< HEAD
     const controller = new AbortController();
     fetchPosts(controller.signal);
     return () => controller.abort();
   }, [fetchPosts, loadAttempt]);
+=======
+    setNextCursor(null);
+    setLoadingMore(false);
+    setMoreError("");
+    fetchPosts();
+    return () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    };
+  }, [fetchPosts]);
+>>>>>>> e0f07ca696dccfe5c22b871541fab773d6e80061
 
   const toggleExpand = (postId) => {
     setExpandedPosts((prev) => ({
@@ -155,7 +197,11 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
               variant="outline"
               size="sm"
               className="mt-2"
+<<<<<<< HEAD
               onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+=======
+              onClick={() => fetchPosts()}
+>>>>>>> e0f07ca696dccfe5c22b871541fab773d6e80061
             >
               Try again
             </Button>
@@ -265,6 +311,19 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
               <i>Empty post</i>
             </span>
           </center>
+        )}
+        {!loading && nextCursor && (
+          <div className={style.readMoreWrapper}>
+            {moreError && <p role="alert">{moreError}</p>}
+            <button
+              type="button"
+              className={style.readMoreBtn}
+              disabled={loadingMore}
+              onClick={() => fetchPosts(nextCursor)}
+            >
+              {loadingMore ? "Loading more…" : "Load more"}
+            </button>
+          </div>
         )}
       </div>
 

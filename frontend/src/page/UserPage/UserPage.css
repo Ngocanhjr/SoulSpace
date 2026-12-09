@@ -22,6 +22,10 @@
 .profile-tabs span { margin-left: 6px; color: #888; font-size: 12px; }
 .profile-create { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #dedede; border-radius: 50%; }
 .profile-posts { padding: 0 24px 20px; }
+.profile-post-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px 0; }
+.profile-post-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.profile-post-filters label:first-child { flex: 1 1 160px; }
+.profile-post-filters input, .profile-post-filters select { min-width: 0; height: 32px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 6px; background: white; }
 .profile-post { padding: 24px 0; border-bottom: 1px solid #eaeaea; }
 .profile-post-heading { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
 .profile-post-author { display: flex; gap: 10px; align-items: center; min-width: 0; }

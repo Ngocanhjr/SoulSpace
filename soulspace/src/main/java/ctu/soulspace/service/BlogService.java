@@ -15,7 +15,11 @@ import ctu.soulspace.repositories.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +39,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class BlogService {
     private static final int MAX_CONTENT_LENGTH = 5_000;
-    private static final int MAX_BLOG_IMAGES = 10;
     private static final Logger log = LoggerFactory.getLogger(BlogService.class);
     @PersistenceContext private EntityManager em;
     private final BlogRepository blogs;
@@ -58,10 +62,7 @@ public class BlogService {
 
     public BlogCreateResponse create(
             UUID actor, String content, boolean published, List<MultipartFile> files) {
-        String body = content == null ? "" : content.strip();
-        if (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH || body.indexOf('\0') >= 0) {
-            throw invalid("content", "Use at most 5000 characters without NUL");
-        }
+        String body = normalizeContent(content == null ? "" : content);
         if (body.isEmpty() && files.isEmpty())
             throw invalid("content", "Add text or at least one image");
         if (!users.existsById(actor)) throw new AppException(ErrorCode.AUTH_REQUIRED);
@@ -116,12 +117,7 @@ public class BlogService {
         if (content == null && published == null && removeUrls.isEmpty() && files.isEmpty())
             throw invalid("blog", "Provide a change");
         ownedBlog(actor, id, false);
-        String body = content == null ? null : content.strip();
-        if (body != null
-                && (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH
-                        || body.indexOf('\0') >= 0)) {
-            throw invalid("content", "Use at most 5000 characters without NUL");
-        }
+        String body = content == null ? null : normalizeContent(content);
         List<BlogImage> before = images(id);
         Set<String> requested = Set.copyOf(removeUrls);
         validateRemoval(before, requested, files.size());
@@ -242,8 +238,7 @@ public class BlogService {
                 lock
                         ? em.find(Blog.class, id, LockModeType.PESSIMISTIC_WRITE)
                         : em.find(Blog.class, id);
-        if (blog == null || (!blog.isPublished() && !blog.getAuthorId().equals(actor)))
-            throw new AppException(ErrorCode.BLOG_NOT_FOUND);
+        BlogAccess.requireReadable(blog, actor);
         if (!blog.getAuthorId().equals(actor)) throw new AppException(ErrorCode.FORBIDDEN);
         return blog;
     }
@@ -263,8 +258,7 @@ public class BlogService {
                 .containsAll(requested)) {
             throw new AppException(ErrorCode.INVALID_MEDIA_REFERENCE);
         }
-        if (images.size() - requested.size() + additions > MAX_BLOG_IMAGES)
-            throw invalid("files", "A post can contain at most 10 images");
+        ImageValidator.validateCount(images.size() - requested.size() + additions);
     }
 
     private String mediaUrl(UUID id) {
@@ -277,9 +271,26 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
+    public FeedPage feedPage(UUID viewer, int pageSize, String cursor) {
+        if (pageSize < 1 || pageSize > 50) throw invalid("limit", "Use 1 to 50");
+        Limit limit = Limit.of(pageSize + 1);
+        FeedCursor before = cursor == null ? null : FeedCursor.decode(cursor);
+        List<Blog> rows =
+                before == null
+                        ? blogs.findByPublishedTrueOrderByCreatedAtDescIdDesc(limit)
+                        : blogs.findFeedBefore(before.createdAt(), before.id(), limit);
+        List<Blog> page = rows.subList(0, Math.min(pageSize, rows.size()));
+        String nextCursor = null;
+        if (rows.size() > pageSize) {
+            Blog last = page.getLast();
+            nextCursor = new FeedCursor(last.getCreatedAt(), last.getId()).encode();
+        }
+        return new FeedPage(responses(page, viewer), nextCursor);
+    }
+
+    @Transactional(readOnly = true)
     public List<BlogResponse> byAuthor(UUID author, UUID viewer, boolean includePrivate) {
-        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
-        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
+        requireAuthor(author, viewer, includePrivate);
         return responses(
                 includePrivate
                         ? blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author)
@@ -288,12 +299,31 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
-    public BlogResponse find(UUID id, UUID viewer) {
-        Blog blog =
-                blogs.findById(id).orElseThrow(() -> new AppException(ErrorCode.BLOG_NOT_FOUND));
-        if (!blog.isPublished() && !blog.getAuthorId().equals(viewer)) {
-            throw new AppException(ErrorCode.BLOG_NOT_FOUND);
+    public List<BlogResponse> own(UUID author, UUID viewer, String requestedKeyword, String requestedPublished) {
+        requireAuthor(author, viewer, true);
+        String keyword = requestedKeyword.strip();
+        if (keyword.codePointCount(0, keyword.length()) > 200) {
+            throw invalid("q", "Use at most 200 characters");
         }
+        if (requestedPublished != null && !Set.of("true", "false").contains(requestedPublished)) {
+            throw invalid("published", "Use true or false");
+        }
+        if (keyword.isEmpty() && requestedPublished == null) {
+            return responses(blogs.findByAuthorIdOrderByCreatedAtDescIdDesc(author), viewer);
+        }
+        Boolean published = requestedPublished == null ? null : Boolean.valueOf(requestedPublished);
+        return responses(blogs.findOwnMatching(author, keyword, published), viewer);
+    }
+
+    private void requireAuthor(UUID author, UUID viewer, boolean includePrivate) {
+        if (includePrivate && !author.equals(viewer)) throw new AppException(ErrorCode.FORBIDDEN);
+        if (!users.existsById(author)) throw new AppException(ErrorCode.USER_NOT_FOUND);
+    }
+
+    @Transactional(readOnly = true)
+    public BlogResponse find(UUID id, UUID viewer) {
+        Blog blog = blogs.findById(id).orElse(null);
+        BlogAccess.requireReadable(blog, viewer);
         return responses(List.of(blog), viewer).getFirst();
     }
 
@@ -362,11 +392,46 @@ public class BlogService {
                 .toList();
     }
 
+    private String normalizeContent(String content) {
+        String body = content.strip();
+        if (body.codePointCount(0, body.length()) > MAX_CONTENT_LENGTH || body.indexOf('\0') >= 0) {
+            throw invalid("content", "Use at most 5000 characters without NUL");
+        }
+        return body;
+    }
+
     private long count(Long value) {
         return value == null ? 0 : value;
     }
 
     private AppException invalid(String field, String message) {
         return new AppException(ErrorCode.VALIDATION_FAILED, Map.of(field, message));
+    }
+
+    public record FeedPage(List<BlogResponse> items, String nextCursor) {}
+
+    private record FeedCursor(Instant createdAt, UUID id) {
+        String encode() {
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString((createdAt + "|" + id).getBytes(StandardCharsets.UTF_8));
+        }
+
+        static FeedCursor decode(String value) {
+            try {
+                if (value.length() > 100) throw new IllegalArgumentException();
+                String decoded =
+                        new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
+                String[] parts = decoded.split("\\|", -1);
+                if (parts.length != 2 || parts[0].indexOf('-') != 4)
+                    throw new IllegalArgumentException();
+                FeedCursor cursor = new FeedCursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
+                if (!cursor.encode().equals(value)) throw new IllegalArgumentException();
+                return cursor;
+            } catch (IllegalArgumentException | DateTimeParseException invalid) {
+                throw new AppException(
+                        ErrorCode.VALIDATION_FAILED, Map.of("cursor", "Invalid cursor"));
+            }
+        }
     }
 }
