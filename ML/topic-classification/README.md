@@ -1,5 +1,7 @@
 # SoulSpace Topic Classification
 
+Để khởi động SoulSpace, đăng ký tài khoản và mở trang quản trị, xem [hướng dẫn tổng ở thư mục gốc](../../README.md).
+
 Dịch vụ CPU nhận văn bản tối đa 5.000 ký tự từ Spring Boot. Một tiến trình giữ một model phục vụ dự đoán. Khi Apply, dịch vụ nạp ứng viên vào RAM, chạy một câu tiếng Việt qua toàn bộ pipeline, kiểm tra đủ 15 số hữu hạn rồi mới đổi model. Cần đủ RAM cho model cũ và ứng viên trong thời gian chuyển. Job đã bắt đầu giữ tham chiếu đến model cũ tới khi hoàn tất.
 
 ## Cài artifact
@@ -52,11 +54,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --workers 1
 ```
 
-Hoặc dùng Docker tại cùng thư mục:
+Hoặc chạy ML Service bằng Docker Compose từ root repository:
 
 ```powershell
-docker build -t soulspace-topic-classification:local .
-docker run --rm -p 127.0.0.1:8011:8011 --mount "type=bind,source=$((Resolve-Path models).Path),target=/srv/topics/models,readonly" soulspace-topic-classification:local
+docker compose --env-file .env.docker up -d topic-classification
 ```
 
 Spring Boot chạy cùng máy gọi `http://127.0.0.1:8011`. Với hai container, dùng cùng mạng nội bộ và địa chỉ DNS của ML container. Giữ một replica, một Uvicorn worker để mọi request dùng chung con trỏ model. Frontend chỉ gọi API quản trị của Spring Boot. Thư mục trống vẫn khởi động được. Spring Boot giữ model ID/version đã chọn trong PostgreSQL và yêu cầu kích hoạt lại sau restart.

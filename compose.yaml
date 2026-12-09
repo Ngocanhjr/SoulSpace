@@ -22,5 +22,13 @@ services:
       timeout: 3s
       retries: 12
       start_period: 10s
+  topic-classification:
+    profiles: [ml]
+    image: soulspace-topic-classification:local
+    build: ./ML/topic-classification
+    ports:
+      - "127.0.0.1:8011:8011"
+    volumes:
+      - ./ML/topic-classification/models:/srv/topics/models:ro
 volumes:
   postgres_data:

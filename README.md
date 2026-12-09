@@ -1,0 +1,95 @@
+# Chạy SoulSpace trên Windows
+
+## 1. Chuẩn bị
+
+Cài **Docker Desktop**, **JDK 21 trở lên** và **Node.js 22.12 trở lên**. Mở Docker Desktop.
+
+Thư mục gốc **SoulSpace** là thư mục có `compose.yaml`. Mỗi khối PowerShell bên dưới bắt đầu từ đó. Nếu đã có `.env.docker` đang dùng được, giữ nguyên và sang bước 2.
+
+**Lần đầu chạy trên máy mới:** tạo file `.env.docker` cạnh `compose.yaml`, chép nội dung dưới đây rồi thay ba giá trị mật khẩu bằng ba mật khẩu khác nhau. Đây là mật khẩu database. Bạn sẽ đặt mật khẩu đăng nhập SoulSpace riêng ở bước 3.
+
+```dotenv
+POSTGRES_DB=soulspace
+POSTGRES_PASSWORD=THAY_MAT_KHAU_POSTGRES
+DB_URL=jdbc:postgresql://127.0.0.1:5432/soulspace
+DB_USER=soulspace_runtime
+DB_PASSWORD=THAY_MAT_KHAU_RUNTIME
+FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/soulspace
+FLYWAY_USER=soulspace_migrator
+FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
+```
+
+## 2. Chạy từng dịch vụ
+
+1. **PostgreSQL trong Docker.**
+
+   ```powershell
+   docker compose --env-file .env.docker up -d postgres
+   ```
+
+2. **Backend trên Windows.** Mở PowerShell mới. Chạy dòng đóng gói ở lần đầu hoặc sau khi đổi code. Giữ terminal mở sau khi chạy JAR.
+
+   ```powershell
+   cd soulspace
+   .\mvnw.cmd -DskipTests package
+   java -jar target/soulspace-0.0.1-SNAPSHOT.jar --spring.profiles.active=db-local,web-local
+   ```
+
+   Chờ trang [kiểm tra backend](http://127.0.0.1:8080/actuator/health) trả `UP`. Nếu cần đóng gói lại, dừng backend đang dùng JAR bằng **Ctrl+C** trước.
+
+3. **Nếu database vừa tạo**, mở PowerShell mới ở thư mục gốc và chạy một lần để chuẩn bị bảng embedding trước khi đăng bài.
+
+   ```powershell
+   Get-Content -Raw semantic-search/scripts/setup-embeddings.sql | docker compose --env-file .env.docker exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB"'
+   ```
+
+4. **Frontend trên Windows.** Mở PowerShell mới. Chạy `npm ci` ở lần đầu. Giữ terminal mở và vào [SoulSpace](http://localhost:5173/).
+
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+5. **ML Service trong Docker.** Chạy riêng bước này khi muốn xem danh sách model hoặc phân loại bài đăng.
+
+   ```powershell
+   docker compose --env-file .env.docker up -d topic-classification
+   ```
+
+## 3. Đăng ký và vào trang admin
+
+1. Mở [Sign Up](http://localhost:5173/#/signup). Điền **Full Name**, **Username** và tự đặt **Password**. **Birthday** có thể để trống. Bấm **Sign Up**, rồi [đăng nhập](http://localhost:5173/#/signin). Nếu đã có tài khoản, đăng nhập bằng mật khẩu hiện tại.
+2. Để vào **Quản lý model**, cấp quyền cho chính tài khoản đó. Đổi `nhan1` ở dòng `\set username nhan1` thành username của bạn, bỏ dấu `@` nếu có. Dán **cả khối** tại dấu nhắc `PS ...>` trong thư mục gốc. Khối này tự gửi SQL vào PostgreSQL.
+
+   ```powershell
+   @'
+   \set username nhan1
+   INSERT INTO public.topic_admins (user_id)
+   SELECT id FROM public.users WHERE username = :'username'
+   ON CONFLICT DO NOTHING;
+
+   SELECT u.username, (a.user_id IS NOT NULL) AS is_admin
+   FROM public.users u
+   LEFT JOIN public.topic_admins a ON a.user_id = u.id
+   WHERE u.username = :'username';
+   '@ | docker compose --env-file .env.docker exec -T postgres sh -c 'psql -X -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB"'
+   ```
+
+   Cột `is_admin` hiện **`t`** là đã có quyền. Nếu thấy `(0 rows)`, kiểm tra lại username đã đăng ký.
+
+3. Nhấn **F5**, bấm **@username** ở góc dưới bên trái và chọn **Quản lý model**, hoặc mở [trang quản lý trực tiếp](http://localhost:5173/#/admin/topic-classification). Bạn vẫn dùng mật khẩu đã đặt ở **Sign Up**.
+
+## 4. Thử đăng bài và phân loại
+
+- **Đăng bài.** Bấm nút **+** ở thanh bên, nhập nội dung rồi bấm **Post**. Nếu chưa có model hoạt động, vào **Quản lý model → Làm mới** để thấy job ở **Đang chờ**.
+- **Cài và chọn model.** Khi model hiện **Chưa cài đặt**, cần đặt bộ model đã train vào đúng thư mục trong `ML/topic-classification/models/`. Xem [tên file và mẫu manifest](ML/topic-classification/README.md#cài-artifact). Sau khi cài, bấm **Làm mới**, chọn model rồi **Apply**. Giữ mặc định **Chỉ các lượt phân loại mới** khi thử lần đầu.
+- **Xem kết quả.** Nhập câu thử trong mục **Thử phân loại** rồi bấm **Predict**. Với bài đăng thật, về bảng tin và chọn **Chủ đề** để lọc bài đã được gán nhãn.
+
+## 5. Dừng SoulSpace
+
+Nhấn **Ctrl+C** trong terminal backend và frontend. Từ thư mục gốc, dừng PostgreSQL và ML Service bằng lệnh dưới đây. Dữ liệu database được giữ lại.
+
+```powershell
+docker compose --env-file .env.docker --profile ml stop
+```

@@ -5,18 +5,9 @@ worker; tạo schema/view không đồng nghĩa các luồng ứng dụng đã h
 
 ## Docker local
 
-1. Sao chép `.env.docker.example` thành `.env.docker` ở root. Điền ba mật khẩu khác nhau cho bootstrap, migrator và runtime. Không commit secret file; example cố ý để trống mật khẩu.
-2. Khởi động Docker Desktop (Linux containers), rồi từ root:
+Xem cấu hình `.env.docker` mẫu và thứ tự chạy trên Windows trong [hướng dẫn tổng ở thư mục gốc](../../README.md).
 
-```powershell
-docker compose --env-file .env.docker up -d postgres
-docker compose --env-file .env.docker ps
-Push-Location soulspace
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=db-local,web-local"
-Pop-Location
-```
-
-PostgreSQL chỉ bind loopback; dữ liệu ở named volume. Script init tạo role `soulspace_migrator` (schema owner) và `soulspace_runtime` (DML), dùng mật khẩu riêng. Backend/Flyway chạy trên máy, Flyway dùng migrator; container không nhận Cloudinary credentials. Image pin `pgvector/pgvector:0.8.7-pg17-bookworm` theo [hướng dẫn Docker của pgvector](https://github.com/pgvector/pgvector#docker), có sẵn pgvector trên PostgreSQL major 17. Chuẩn bị bảng vector/job theo [hướng dẫn embedding local](../../semantic-search/docs/run-local-embedding.md).
+PostgreSQL chỉ bind loopback; dữ liệu ở named volume. Script init tạo role `soulspace_migrator` (schema owner) và `soulspace_runtime` (DML), dùng mật khẩu riêng. Backend/Flyway chạy trên máy, Flyway dùng migrator; container không nhận Cloudinary credentials. Image pin `pgvector/pgvector:0.8.7-pg17-bookworm` theo [hướng dẫn Docker của pgvector](https://github.com/pgvector/pgvector#docker), có sẵn pgvector trên PostgreSQL major 17.
 
 Init chỉ chạy khi volume còn trống. Đổi env không tự đổi mật khẩu của volume đã có; cập nhật role bằng thao tác quản trị riêng. Nếu init lỗi giữa chừng, sửa nguyên nhân rồi chạy lại provision bằng owner trên đúng database, không xóa volume. Không chạy `down -v` để chữa lỗi thông thường.
 

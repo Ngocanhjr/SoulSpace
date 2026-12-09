@@ -1,5 +1,7 @@
 # Phân loại chủ đề bài đăng SoulSpace
 
+Để chạy SoulSpace từ đầu, đăng ký tài khoản và vào trang admin, xem [hướng dẫn tổng ở thư mục gốc](../README.md).
+
 ## Luồng đăng bài
 
 ```mermaid
@@ -50,50 +52,6 @@ sequenceDiagram
 ```
 
 PostgreSQL giữ selection đã commit. Mỗi dự đoán mang ID/version dự kiến. Spring còn kiểm tra threshold, đủ 15 xác suất hữu hạn và tính nhất quán của tập nhãn. Nếu lỗi DB xảy ra sau khi ML đã đổi, Spring yêu cầu đồng bộ lại từ selection đã commit. Một tác vụ nền tiếp tục kiểm tra mỗi 30 giây, gồm trường hợp restart và chưa từng kích hoạt model. Trong khoảng lệch trạng thái, job có thể phải chờ lần retry. Triển khai đúng một instance Python với một Uvicorn worker. Khi Apply có thể cần RAM cho cả model cũ và ứng viên.
-
-## Khởi động local
-
-Chạy các lệnh từ root repository. Giữ cấu hình PostgreSQL và thông tin đăng nhập hiện có trong `.env.docker`. Backend dùng Java 21 trở lên, frontend dùng Node tương thích Vite của dự án.
-
-**PostgreSQL và backend**, trong terminal thứ nhất:
-
-```powershell
-docker compose --env-file .env.docker up -d postgres
-Set-Location soulspace
-.\mvnw.cmd -DskipTests package
-java -jar target/soulspace-0.0.1-SNAPSHOT.jar --spring.profiles.active=db-local,web-local
-```
-
-Flyway tự chạy V6 và V7. Với database mới, sau Flyway còn cần chạy script tạo bảng embedding của SoulSpace để luồng đăng bài hiện có hoạt động. Với database đã có các bảng embedding, tiếp tục dùng cấu hình đang hoạt động. Lệnh cho database Docker local chạy từ root trong terminal riêng:
-
-```powershell
-Get-Content -Raw semantic-search/scripts/setup-embeddings.sql | docker compose --env-file .env.docker exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB"'
-```
-
-**ML Service**, trong terminal riêng:
-
-```powershell
-Set-Location ML/topic-classification
-docker build -t soulspace-topic-classification:local .
-docker run --rm -p 127.0.0.1:8011:8011 --mount "type=bind,source=$((Resolve-Path models).Path),target=/srv/topics/models,readonly" soulspace-topic-classification:local
-```
-
-Với môi trường khác, đặt `SOULSPACE_TOPIC_URL` cho Spring trước khi khởi động. Giữ dịch vụ trong mạng nội bộ. Servlet API của Spring xác thực phiên người dùng và CSRF. Hướng dẫn chạy Python trực tiếp, tên file, định dạng đầu vào và manifest mẫu nằm trong [README cài model](../ML/topic-classification/README.md).
-
-**Frontend**, trong terminal riêng:
-
-```powershell
-Set-Location frontend
-npm ci
-npm run dev
-```
-
-Mở `http://localhost:5173/#/admin/topic-classification`. Để cấp quyền, dùng database owner hoặc migrator chạy truy vấn dưới đây trong psql. Điền đúng UUID tài khoản hiện có, sau đó tải lại giao diện. Runtime chỉ có quyền SELECT trên bảng cấp quyền. Việc cấp hoặc thu hồi có hiệu lực từ request quản trị tiếp theo.
-
-```sql
-\prompt 'UUID tai khoan quan tri: ' admin_id
-INSERT INTO topic_admins(user_id) VALUES (:'admin_id'::uuid) ON CONFLICT DO NOTHING;
-```
 
 ## API Spring Boot
 
