@@ -11,3 +11,14 @@ __pycache__/
 *.pth
 *.keras
 *.h5
+!models/bilstm/best.pt
+!models/bilstm/model.pt
+!models/visobert/best.pt
+!models/visobert/final/
+!models/visobert/final/config.json
+!models/visobert/final/tokenizer.json
+!models/visobert/final/tokenizer_config.json
+!models/xlm_roberta/model.safetensors
+!models/xlm_roberta/config.json
+!models/xlm_roberta/tokenizer.json
+!models/xlm_roberta/tokenizer_config.json
