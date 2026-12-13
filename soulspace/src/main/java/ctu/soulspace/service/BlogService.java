@@ -1,6 +1,7 @@
 package ctu.soulspace.service;
 
 import ctu.soulspace.classification.TopicPrediction;
+import ctu.soulspace.moderation.ModerationService;
 
 import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.constants.MediaConstants;
@@ -47,6 +48,7 @@ public class BlogService {
     private final UserRepository users;
     private final MediaService media;
     private final EmbeddingJobRepository embeddingJobs;
+    private final ModerationService moderation;
     private final TransactionTemplate transactions;
 
     public BlogService(
@@ -54,11 +56,13 @@ public class BlogService {
             UserRepository users,
             MediaService media,
             EmbeddingJobRepository embeddingJobs,
+            ModerationService moderation,
             PlatformTransactionManager transactionManager) {
         this.blogs = blogs;
         this.users = users;
         this.media = media;
         this.embeddingJobs = embeddingJobs;
+        this.moderation = moderation;
         transactions = new WriteTransaction(transactionManager);
     }
 
@@ -100,13 +104,22 @@ public class BlogService {
             media.discard(uploaded);
             throw exception;
         }
+        ModerationService.Outcome outcome =
+                moderation.evaluateBlog(response.blogId(), actor, body);
         log.info(
-                "event=blog_created blog_id={} author_id={} published={} image_count={}",
+                "event=blog_created blog_id={} author_id={} published={} image_count={} moderation={}",
                 response.blogId(),
                 actor,
                 published,
-                response.successUrls().size());
-        return response;
+                response.successUrls().size(),
+                outcome.status());
+        return new BlogCreateResponse(
+                response.blogId(),
+                response.successUrls(),
+                response.failedFiles(),
+                outcome.status(),
+                outcome.caseId(),
+                outcome.reason());
     }
 
     public BlogUpdateResponse update(
@@ -118,7 +131,10 @@ public class BlogService {
             List<MultipartFile> files) {
         if (content == null && published == null && removeUrls.isEmpty() && files.isEmpty())
             throw invalid("blog", "Provide a change");
-        ownedBlog(actor, id, false);
+        Blog precheck = ownedBlog(actor, id, false);
+        if ("HIDDEN".equals(precheck.getModerationStatus())) {
+            throw new AppException(ErrorCode.CONTENT_HIDDEN_LOCKED);
+        }
         String body = content == null ? null : normalizeContent(content);
         List<BlogImage> before = images(id);
         Set<String> requested = Set.copyOf(removeUrls);
@@ -131,6 +147,9 @@ public class BlogService {
                             status -> {
                                 lockActor(actor);
                                 Blog blog = ownedBlog(actor, id, true);
+                                if ("HIDDEN".equals(blog.getModerationStatus())) {
+                                    throw new AppException(ErrorCode.CONTENT_HIDDEN_LOCKED);
+                                }
                                 List<BlogImage> current = images(id);
                                 validateRemoval(current, requested, uploaded.size());
                                 List<BlogImage> removed =
@@ -204,8 +223,26 @@ public class BlogService {
                                         blog.isPublished(),
                                         blog.getUpdatedAt());
                             });
-            log.info("event=blog_updated blog_id={} actor_id={}", id, actor);
-            return result;
+            ModerationService.Outcome outcome =
+                    body != null
+                            ? moderation.evaluateBlog(id, actor, result.content())
+                            : ModerationService.Outcome.visible();
+            log.info(
+                    "event=blog_updated blog_id={} actor_id={} moderation={}",
+                    id,
+                    actor,
+                    outcome.status());
+            return new BlogUpdateResponse(
+                    result.blogId(),
+                    result.content(),
+                    result.successUrls(),
+                    result.failedDeleteFiles(),
+                    result.failedUploadFiles(),
+                    result.published(),
+                    result.updatedAt(),
+                    outcome.status(),
+                    outcome.caseId(),
+                    outcome.reason());
         } catch (RuntimeException failure) {
             media.discard(uploaded);
             throw failure;
@@ -377,6 +414,18 @@ public class BlogService {
                                         .setParameter("viewer", viewer)
                                         .setParameter("ids", ids)
                                         .getResultList());
+        List<UUID> authorHiddenIds =
+                viewer == null
+                        ? List.of()
+                        : rows.stream()
+                                .filter(
+                                        b ->
+                                                viewer.equals(b.getAuthorId())
+                                                        && "HIDDEN".equals(b.getModerationStatus()))
+                                .map(Blog::getId)
+                                .toList();
+        Map<UUID, ModerationService.CaseBrief> cases =
+                moderation.latestCasesForBlogs(authorHiddenIds);
         return rows.stream()
                 .filter(blog -> authors.containsKey(blog.getAuthorId()))
                 .map(
@@ -386,6 +435,10 @@ public class BlogService {
                                     author.getAvatarMediaId() == null
                                             ? MediaConstants.DEFAULT_AVATAR_URL
                                             : "/api/v1/media/" + author.getAvatarMediaId();
+                            boolean isOwner = viewer != null && viewer.equals(blog.getAuthorId());
+                            boolean isHidden = "HIDDEN".equals(blog.getModerationStatus());
+                            ModerationService.CaseBrief c =
+                                    isOwner && isHidden ? cases.get(blog.getId()) : null;
                             return new BlogResponse(
                                     blog.getId(),
                                     author.getId(),
@@ -400,7 +453,15 @@ public class BlogService {
                                     liked.contains(blog.getId()) ? List.of(viewer) : List.of(),
                                     blog.isPublished(),
                                     blog.getCreatedAt(),
-                                    blog.getUpdatedAt());
+                                    blog.getUpdatedAt(),
+                                    blog.getModerationStatus(),
+                                    isOwner && blog.getModerationLabel() != null
+                                            ? blog.getModerationLabel().intValue()
+                                            : null,
+                                    isOwner && isHidden ? blog.getModerationReason() : null,
+                                    c == null ? null : c.caseId(),
+                                    c == null ? null : c.status(),
+                                    c == null ? null : c.reviewNote());
                         })
                 .toList();
     }

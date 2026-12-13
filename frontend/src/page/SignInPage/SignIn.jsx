@@ -1,11 +1,18 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import "./SignIn.css";
 import { apiErrorMessage } from "../../config/api";
 import { signIn } from "../../config/auth";
+import { adminAppUrl } from "../../config/appLinks";
 import { toast } from "sonner";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import GoogleButton from "../../Components/Login/GoogleButton";
+
+const ADMIN_RETURN_KEY = "soulspace_admin_return";
+
+function safeAdminPath(raw) {
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
+}
 
 const SignIn = () => {
   const [username, setUsername] = useState("");
@@ -13,6 +20,15 @@ const SignIn = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnToAdmin = searchParams.get("next") === "admin";
+  const adminPath = safeAdminPath(searchParams.get("path"));
+
+  useEffect(() => {
+    if (returnToAdmin) {
+      sessionStorage.setItem(ADMIN_RETURN_KEY, adminPath);
+    }
+  }, [returnToAdmin, adminPath]);
 
   const handleSignIn = async (e) => {
     e.preventDefault(); //ngăn form reload page khi submit
@@ -23,7 +39,12 @@ const SignIn = () => {
       await signIn(username, password);
       setPassword("");
       toast.success("Sign in successfully!");
-      navigate("/");
+      if (returnToAdmin) {
+        sessionStorage.removeItem(ADMIN_RETURN_KEY);
+        window.location.assign(adminAppUrl(adminPath));
+      } else {
+        navigate("/");
+      }
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {

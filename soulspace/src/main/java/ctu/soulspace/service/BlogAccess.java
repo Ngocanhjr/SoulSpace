@@ -9,7 +9,9 @@ final class BlogAccess {
     private BlogAccess() {}
 
     static Blog requireReadable(Blog blog, UUID viewer) {
-        if (blog == null || (!blog.isPublished() && !blog.getAuthorId().equals(viewer))) {
+        if (blog == null
+                || ((!blog.isPublished() || "HIDDEN".equals(blog.getModerationStatus()))
+                        && !blog.getAuthorId().equals(viewer))) {
             throw new AppException(ErrorCode.BLOG_NOT_FOUND);
         }
         return blog;

@@ -26,6 +26,7 @@ import Timestamp from "../../Components/Timestamp";
 import Edit from "../../Components/EditProfile/Edit";
 import EditAvt from "../../Components/EditAvatar/EditAvt";
 import CommentPopup from "../../Components/Comment/CommentPopup";
+import ModerationNotice from "../../Components/ModerationNotice";
 import { PostSkeleton, ProfileSkeleton } from "../../Components/Skeleton";
 import { useLikes } from "../../config/useLikes";
 import { toggleShare } from "../../config/shares";
@@ -806,15 +807,19 @@ export default function UserPage() {
                       </DropdownMenuItem>
                     ) : (
                       <>
-                        <DropdownMenuItem
-                          onSelect={() => setDialog({ type: "post", post })}
-                        >
-                          Edit post
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => access(post)}>
-                          {post.published ? "Make private" : "Make public"}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
+                        {post.moderationStatus !== "HIDDEN" && (
+                          <>
+                            <DropdownMenuItem
+                              onSelect={() => setDialog({ type: "post", post })}
+                            >
+                              Edit post
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => access(post)}>
+                              {post.published ? "Make private" : "Make public"}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                          </>
+                        )}
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() => setDialog({ type: "delete", post })}
@@ -826,6 +831,17 @@ export default function UserPage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+              {!sharedTab && (
+                <ModerationNotice
+                  targetLabel="Bài viết"
+                  moderationStatus={post.moderationStatus}
+                  moderationReason={post.moderationReason}
+                  moderationCaseId={post.moderationCaseId}
+                  appealStatus={post.appealStatus}
+                  reviewNote={post.reviewNote}
+                  onAppealed={() => setPostsRevision((r) => r + 1)}
+                />
+              )}
               <Link to={`/post/${postId}`} className="profile-post-body">
                 {post.content && <p>{post.content}</p>}
                 {post.imageContentUrls?.length > 0 && (

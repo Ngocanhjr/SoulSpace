@@ -28,8 +28,29 @@ public class NotificationService {
             JOIN blogs b ON b.id = n.blog_id
             LEFT JOIN comments c ON c.id = n.comment_id AND c.blog_id = n.blog_id
             WHERE n.recipient_id = :recipient
-              AND (b.published OR b.author_id = :recipient)
-              AND (n.comment_id IS NULL OR (c.id IS NOT NULL AND c.deleted_at IS NULL))
+              AND ((b.published AND b.moderation_status <> 'HIDDEN') OR b.author_id = :recipient)
+              AND (n.comment_id IS NULL OR (c.id IS NOT NULL AND c.deleted_at IS NULL
+                   AND (c.moderation_status <> 'HIDDEN' OR c.author_id = :recipient)))
+            """;
+
+    private static final String COMBINED =
+            """
+            SELECT n.id, n.type, n.actor_id, u.fullname AS actor_fullname,
+                   n.blog_id, n.comment_id, NULL::uuid AS case_id,
+                   NULL::text AS title, NULL::text AS message,
+                   n.created_at, n.read_at
+            FROM notifications n
+            JOIN users u ON u.id = n.actor_id
+            """
+                    + VISIBLE
+                    + """
+            UNION ALL
+            SELECT mn.id, mn.type, NULL::uuid AS actor_id, 'Hệ thống kiểm duyệt SoulSpace' AS actor_fullname,
+                   mn.blog_id, mn.comment_id, mn.case_id,
+                   mn.title, mn.message,
+                   mn.created_at, mn.read_at
+            FROM moderation_notifications mn
+            WHERE mn.recipient_id = :recipient
             """;
 
     private final JdbcClient jdbc;
@@ -44,17 +65,13 @@ public class NotificationService {
         Cursor before = cursor == null ? null : Cursor.decode(cursor);
         var query =
                 jdbc.sql(
-                                """
-                SELECT n.id, n.type, n.actor_id, u.fullname, n.blog_id, n.comment_id,
-                       n.created_at, n.read_at
-                FROM notifications n
-                JOIN users u ON u.id = n.actor_id
-                """
-                                        + VISIBLE
+                                "SELECT * FROM (\n"
+                                        + COMBINED
+                                        + "\n) combined\n"
                                         + (before == null
                                                 ? ""
-                                                : "AND (n.created_at, n.id) < (:createdAt, :id)\n")
-                                        + "ORDER BY n.created_at DESC, n.id DESC LIMIT :limit")
+                                                : "WHERE (combined.created_at, combined.id) < (:createdAt, :id)\n")
+                                        + "ORDER BY combined.created_at DESC, combined.id DESC LIMIT :limit")
                         .param("recipient", recipient)
                         .param("limit", limit + 1);
         if (before != null) {
@@ -69,9 +86,12 @@ public class NotificationService {
                                                 rs.getString("type"),
                                                 new Actor(
                                                         rs.getObject("actor_id", UUID.class),
-                                                        rs.getString("fullname")),
+                                                        rs.getString("actor_fullname")),
                                                 rs.getObject("blog_id", UUID.class),
                                                 rs.getObject("comment_id", UUID.class),
+                                                rs.getObject("case_id", UUID.class),
+                                                rs.getString("title"),
+                                                rs.getString("message"),
                                                 instant(rs, "created_at"),
                                                 instant(rs, "read_at")))
                         .list();
@@ -83,9 +103,11 @@ public class NotificationService {
         }
         long unreadCount =
                 jdbc.sql(
-                                "SELECT count(*) FROM notifications n "
+                                "SELECT (SELECT count(*) FROM notifications n "
                                         + VISIBLE
-                                        + "AND n.read_at IS NULL")
+                                        + "AND n.read_at IS NULL) + "
+                                        + "(SELECT count(*) FROM moderation_notifications mn "
+                                        + "WHERE mn.recipient_id = :recipient AND mn.read_at IS NULL)")
                         .param("recipient", recipient)
                         .query(Long.class)
                         .single();
@@ -94,6 +116,23 @@ public class NotificationService {
 
     @Transactional
     public ReadResult markRead(UUID recipient, UUID id) {
+        var mod =
+                jdbc.sql(
+                                """
+                                UPDATE moderation_notifications
+                                SET read_at = COALESCE(read_at, now())
+                                WHERE recipient_id = :recipient AND id = :id
+                                RETURNING id, read_at
+                                """)
+                        .param("recipient", recipient)
+                        .param("id", id)
+                        .query(
+                                (rs, row) ->
+                                        new ReadResult(
+                                                rs.getObject("id", UUID.class),
+                                                instant(rs, "read_at")))
+                        .optional();
+        if (mod.isPresent()) return mod.get();
         return jdbc.sql(
                         """
                 UPDATE notifications
@@ -124,6 +163,15 @@ public class NotificationService {
                 """
                                         + VISIBLE
                                         + "AND n.read_at IS NULL)")
+                        .param("recipient", recipient)
+                        .update();
+        updated +=
+                jdbc.sql(
+                                """
+                UPDATE moderation_notifications
+                SET read_at = now()
+                WHERE recipient_id = :recipient AND read_at IS NULL
+                """)
                         .param("recipient", recipient)
                         .update();
         return new ReadAllResult(updated);
@@ -179,6 +227,9 @@ public class NotificationService {
             Actor actor,
             UUID blogId,
             UUID commentId,
+            UUID caseId,
+            String title,
+            String message,
             Instant createdAt,
             Instant readAt) {}
 

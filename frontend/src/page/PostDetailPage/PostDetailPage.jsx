@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/Components/ui/button";
 import RepostIcon from "../../Components/RepostIcon";
 import CommentPopup from "../../Components/Comment/CommentPopup.jsx";
+import ModerationNotice from "../../Components/ModerationNotice.jsx";
 import style from "./PostDetailPage.module.css";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../../Components/Timestamp";
@@ -194,6 +195,16 @@ export default function PostDetailPage() {
                 <Timestamp value={post.createdAt} relative={false} />
             </div>
           </div>
+
+          <ModerationNotice
+            targetLabel="Bài viết"
+            moderationStatus={post.moderationStatus}
+            moderationReason={post.moderationReason}
+            moderationCaseId={post.moderationCaseId}
+            appealStatus={post.appealStatus}
+            reviewNote={post.reviewNote}
+            onAppealed={() => setLoadAttempt((a) => a + 1)}
+          />
 
           <div className={style.content}>{post.content}</div>
 

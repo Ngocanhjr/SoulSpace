@@ -12,6 +12,7 @@ import ctu.soulspace.entities.Blog;
 import ctu.soulspace.entities.Comment;
 import ctu.soulspace.entities.User;
 import ctu.soulspace.exception.AppException;
+import ctu.soulspace.moderation.ModerationService;
 import ctu.soulspace.repositories.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -42,13 +43,24 @@ public class InteractionService {
     @PersistenceContext private EntityManager em;
     private final UserRepository users;
     private final BlogService blogs;
+    private final ModerationService moderation;
     private final TransactionTemplate transactions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public InteractionService(
+            UserRepository users,
+            BlogService blogs,
+            ModerationService moderation,
+            PlatformTransactionManager manager) {
+        this.users = users;
+        this.blogs = blogs;
+        this.moderation = moderation;
+        transactions = new WriteTransaction(manager);
+    }
 
     public InteractionService(
             UserRepository users, BlogService blogs, PlatformTransactionManager manager) {
-        this.users = users;
-        this.blogs = blogs;
-        transactions = new WriteTransaction(manager);
+        this(users, blogs, null, manager);
     }
 
     @Transactional(readOnly = true)
@@ -58,7 +70,7 @@ public class InteractionService {
     }
 
     public CommentResult addComment(UUID actor, UUID blogId, UUID parentId, String content) {
-        CommentResult result =
+        Object result =
                 write(
                         () -> {
                             lockActor(actor);
@@ -78,17 +90,36 @@ public class InteractionService {
                             em.persist(comment);
                             em.flush();
                             em.refresh(comment);
+                            return new Object[] {comment.getId(), comment.getContent()};
+                        });
+        UUID commentId = (UUID) ((Object[]) result)[0];
+        String savedContent = (String) ((Object[]) result)[1];
+        ModerationService.Outcome outcome =
+                moderation == null
+                        ? ModerationService.Outcome.visible()
+                        : moderation.evaluateComment(commentId, blogId, actor, savedContent);
+        CommentResult finalResult =
+                write(
+                        () -> {
+                            Blog blog = em.find(Blog.class, blogId);
+                            Comment comment = em.find(Comment.class, commentId);
                             return commentResult(
                                     blog,
                                     comment,
                                     actor,
                                     parentId != null,
-                                    parentId == null
-                                            ? "Comment added successfully"
-                                            : "Reply added successfully");
+                                    "HIDDEN".equals(outcome.status())
+                                            ? "Bình luận đã bị tạm ẩn do vi phạm tiêu chuẩn cộng đồng."
+                                            : parentId == null
+                                                    ? "Comment added successfully"
+                                                    : "Reply added successfully");
                         });
-        log.info("event=comment_created blog_id={} actor_id={}", blogId, actor);
-        return result;
+        log.info(
+                "event=comment_created blog_id={} actor_id={} moderation={}",
+                blogId,
+                actor,
+                outcome.status());
+        return finalResult;
     }
 
     public CommentResult changeComment(
@@ -112,6 +143,9 @@ public class InteractionService {
                             if (comment.getDeletedAt() != null) {
                                 if (!delete) throw new AppException(ErrorCode.COMMENT_DELETED);
                             } else {
+                                if (!delete && "HIDDEN".equals(comment.getModerationStatus())) {
+                                    throw new AppException(ErrorCode.CONTENT_HIDDEN_LOCKED);
+                                }
                                 if (comment.getVersion() != version)
                                     throw new AppException(ErrorCode.CONCURRENT_MODIFICATION);
                                 if (delete) {
@@ -134,6 +168,24 @@ public class InteractionService {
                                             ? "Comment deleted successfully"
                                             : "Comment updated successfully");
                         });
+        if (!delete && moderation != null) {
+            ModerationService.Outcome outcome =
+                    moderation.evaluateComment(commentId, blogId, actor, content);
+            if ("HIDDEN".equals(outcome.status())) {
+                result =
+                        write(
+                                () -> {
+                                    Blog blog = em.find(Blog.class, blogId);
+                                    Comment comment = em.find(Comment.class, commentId);
+                                    return commentResult(
+                                            blog,
+                                            comment,
+                                            actor,
+                                            false,
+                                            "Bình luận đã bị tạm ẩn do vi phạm tiêu chuẩn cộng đồng.");
+                                });
+            }
+        }
         log.info(
                 "event=comment_changed blog_id={} comment_id={} actor_id={} deleted={}",
                 blogId,
@@ -322,12 +374,32 @@ public class InteractionService {
                                         .setParameter("viewer", viewer)
                                         .setParameter("ids", ids)
                                         .getResultList());
+        List<UUID> authorHiddenIds =
+                viewer == null
+                        ? List.of()
+                        : rows.stream()
+                                .filter(
+                                        c ->
+                                                c.getDeletedAt() == null
+                                                        && viewer.equals(c.getAuthorId())
+                                                        && "HIDDEN".equals(c.getModerationStatus()))
+                                .map(Comment::getId)
+                                .toList();
+        Map<UUID, ModerationService.CaseBrief> cases =
+                moderation == null
+                        ? Map.of()
+                        : moderation.latestCasesForComments(authorHiddenIds);
         Map<UUID, CommentResponse> nodes = new HashMap<>();
         for (Comment row : rows) {
             User author = authors.get(row.getAuthorId());
             boolean deleted = row.getDeletedAt() != null;
+            boolean isOwner = viewer != null && viewer.equals(row.getAuthorId());
+            boolean hidden = !deleted && "HIDDEN".equals(row.getModerationStatus());
+            boolean hiddenPlaceholder = hidden && !isOwner;
+            ModerationService.CaseBrief c =
+                    hidden && isOwner ? cases.get(row.getId()) : null;
             String avatar =
-                    author == null
+                    author == null || hiddenPlaceholder
                             ? null
                             : author.getAvatarMediaId() == null
                                     ? MediaConstants.DEFAULT_AVATAR_URL
@@ -336,17 +408,28 @@ public class InteractionService {
                     row.getId(),
                     new CommentResponse(
                             row.getId(),
-                            row.getAuthorId(),
-                            author == null ? null : author.getUsername(),
+                            hiddenPlaceholder ? null : row.getAuthorId(),
+                            hiddenPlaceholder || author == null ? null : author.getUsername(),
                             avatar,
-                            deleted ? null : row.getContent(),
-                            deleted ? 0 : row.getLikesCount(),
-                            !deleted && liked.contains(row.getId()) ? List.of(viewer) : List.of(),
+                            deleted || hiddenPlaceholder ? null : row.getContent(),
+                            deleted || hiddenPlaceholder ? 0 : row.getLikesCount(),
+                            !deleted && !hiddenPlaceholder && liked.contains(row.getId())
+                                    ? List.of(viewer)
+                                    : List.of(),
                             new ArrayList<>(),
                             row.getCreatedAt(),
                             row.getUpdatedAt(),
                             deleted,
-                            row.getVersion()));
+                            row.getVersion(),
+                            row.getModerationStatus(),
+                            isOwner && row.getModerationLabel() != null
+                                    ? row.getModerationLabel().intValue()
+                                    : null,
+                            isOwner && hidden ? row.getModerationReason() : null,
+                            c == null ? null : c.caseId(),
+                            c == null ? null : c.status(),
+                            c == null ? null : c.reviewNote(),
+                            hiddenPlaceholder));
         }
         List<CommentResponse> roots = new ArrayList<>();
         for (Comment row : rows) {
@@ -354,7 +437,16 @@ public class InteractionService {
             if (row.getParentId() == null) roots.add(node);
             else nodes.get(row.getParentId()).replies().add(node);
         }
+        pruneHiddenLeafPlaceholders(roots);
         return new Comments(roots, nodes);
+    }
+
+    private void pruneHiddenLeafPlaceholders(List<CommentResponse> list) {
+        list.removeIf(
+                node -> {
+                    pruneHiddenLeafPlaceholders(node.replies());
+                    return node.isHiddenPlaceholder() && node.replies().isEmpty();
+                });
     }
 
     private Blog readableBlog(UUID id, UUID viewer, boolean lock) {

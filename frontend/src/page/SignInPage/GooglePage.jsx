@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api, apiErrorMessage } from "../../config/api";
 import { clearSession, useAuth } from "../../config/auth";
 import { refreshGoogleSession, takeGoogleAction } from "../../config/google";
+import { adminAppUrl } from "../../config/appLinks";
 import { Button } from "../../Components/ui/button";
 import SignUp from "../SignUpPage/SignUp";
 import "./SignIn.css";
@@ -42,7 +43,15 @@ export default function GooglePage() {
         const { data } = await api.post("/api/v1/auth/reauthenticate", { intent: action });
         setVerification({ action, userId: user.id, proof: data.reauthProof });
         setPhase("confirm");
-      } else navigate("/user", { replace: true });
+      } else {
+        const adminPath = sessionStorage.getItem("soulspace_admin_return");
+        if (adminPath) {
+          sessionStorage.removeItem("soulspace_admin_return");
+          window.location.replace(adminAppUrl(adminPath));
+        } else {
+          navigate("/user", { replace: true });
+        }
+      }
     }
     finish().catch((failure) => {
       setError(apiErrorMessage(failure, "Google sign-in could not be completed. Please try again."));

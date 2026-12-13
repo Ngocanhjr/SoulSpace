@@ -57,4 +57,19 @@ public class Blog {
 
     @Column(name = "category_mode", nullable = false, length = 6)
     private String categoryMode = "AUTO";
+
+    @Column(name = "moderation_status", nullable = false, length = 16)
+    private String moderationStatus = "VISIBLE";
+
+    @Column(name = "moderation_label")
+    private Short moderationLabel;
+
+    @Column(name = "moderation_confidence")
+    private Double moderationConfidence;
+
+    @Column(name = "moderation_reason", columnDefinition = "TEXT")
+    private String moderationReason;
+
+    @Column(name = "moderated_at")
+    private Instant moderatedAt;
 }

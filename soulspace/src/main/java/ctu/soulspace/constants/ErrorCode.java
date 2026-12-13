@@ -37,6 +37,11 @@ public enum ErrorCode {
     ALREADY_AUTHENTICATED(HttpStatus.CONFLICT, "Log out before logging in again"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later."),
     TOPIC_MODEL_ERROR(HttpStatus.BAD_GATEWAY, "Model artifacts or prediction failed validation"),
+    CONTENT_HIDDEN_LOCKED(
+            HttpStatus.CONFLICT, "Hidden content cannot be edited; submit an appeal or delete it"),
+    MODERATION_CASE_NOT_FOUND(HttpStatus.NOT_FOUND, "Moderation case not found"),
+    APPEAL_ALREADY_SUBMITTED(
+            HttpStatus.CONFLICT, "An appeal has already been submitted or resolved for this item"),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
 

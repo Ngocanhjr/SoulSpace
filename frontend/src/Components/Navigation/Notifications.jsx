@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {Bell} from "lucide-react";
+import {Bell, ShieldAlert} from "lucide-react";
 import {useNavigate} from "react-router-dom";
 import {api, apiErrorMessage} from "../../config/api";
 import Timestamp from "../Timestamp";
@@ -24,7 +24,11 @@ const MESSAGES = {
     BLOG_SHARE: "reposted your post.",
     BLOG_COMMENT: "commented on your post.",
     COMMENT_REPLY: "replied to your comment.",
+    CONTENT_HIDDEN: "đã tạm ẩn nội dung của bạn do vi phạm tiêu chuẩn cộng đồng.",
+    APPEAL_APPROVED: "đã khôi phục nội dung sau khi xem xét khiếu nại.",
+    APPEAL_REJECTED: "đã xem xét khiếu nại và giữ ẩn nội dung.",
 };
+const MODERATION_TYPES = new Set(["CONTENT_HIDDEN", "APPEAL_APPROVED", "APPEAL_REJECTED"]);
 
 export default function Notifications() {
     const [open, setOpen] = useState(false);
@@ -192,18 +196,29 @@ export default function Notifications() {
                     </div>
                     <DropdownMenuSeparator/>
                     {error && <p className="px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-                    {items.map((item) => (
+                    {items.map((item) => {
+                        const isMod = MODERATION_TYPES.has(item.type);
+                        return (
                         <DropdownMenuItem key={item.id} disabled={busy} onSelect={(event) => select(event, item)}
                                           className={`my-1 cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 ${!item.readAt ? "bg-amber-50 text-stone-900 focus:bg-amber-100" : ""}`}>
+              {isMod && <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />}
               <span className="min-w-0 flex-1 wrap-break-word">
-                <strong>{item.actor.fullname}</strong> {MESSAGES[item.type]}
+                {isMod ? (
+                    <>
+                        <strong className="block">{item.title || item.actor.fullname}</strong>
+                        <span className="text-xs text-stone-700">{item.message || MESSAGES[item.type]}</span>
+                    </>
+                ) : (
+                    <><strong>{item.actor.fullname}</strong> {MESSAGES[item.type]}</>
+                )}
                   <Timestamp value={item.createdAt} className="mt-1 block text-xs text-stone-600"/>
               </span>
                             {!item.readAt &&
                                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-amber-700" role="img"
                                       aria-label="Unread"/>}
                         </DropdownMenuItem>
-                    ))}
+                        );
+                    })}
                     {loading && !items.length && (
                         <Skeleton kind="notifications" label="Loading notifications" className="grid gap-2 px-3 py-2">
                             <span className="skeleton-block h-3 w-4/5" aria-hidden="true"/>

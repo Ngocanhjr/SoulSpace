@@ -55,4 +55,19 @@ public class Comment {
     @Setter(AccessLevel.NONE)
     @Column(name = "version", nullable = false, insertable = false, updatable = false)
     private Long version;
+
+    @Column(name = "moderation_status", nullable = false, length = 16)
+    private String moderationStatus = "VISIBLE";
+
+    @Column(name = "moderation_label")
+    private Short moderationLabel;
+
+    @Column(name = "moderation_confidence")
+    private Double moderationConfidence;
+
+    @Column(name = "moderation_reason", columnDefinition = "TEXT")
+    private String moderationReason;
+
+    @Column(name = "moderated_at")
+    private Instant moderatedAt;
 }

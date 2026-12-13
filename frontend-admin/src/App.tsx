@@ -5,6 +5,8 @@ import Content from './Content'
 import Dashboard from './Dashboard'
 import type { Topic } from './Dashboard'
 import ModelManagement from './ModelManagement'
+import Moderation from './Moderation'
+import ModerationModels from './ModerationModels'
 import {
   Avatar, Badge, Button, Empty, Icon, Pagination, ResourceState, SectionHead, Skeleton, TableSkeleton, formatTime, useResource,
 } from './ui'
@@ -22,9 +24,12 @@ type Activity = { id: number | string; action: string; target: string | null; re
 type ActorActivity = Activity & { actor: string | null }
 
 const actionLabels: Record<string, string> = {
-  ACTIVATE_MODEL: 'Kích hoạt mô hình', TEST_PREDICTION: 'Thử phân loại',
+  ACTIVATE_MODEL: 'Kích hoạt mô hình chủ đề', TEST_PREDICTION: 'Thử phân loại chủ đề',
   RECLASSIFY_JOBS: 'Đưa bài viết vào hàng đợi', ASSIGN_TOPICS: 'Gán chủ đề thủ công',
   RECLASSIFY_POST: 'Phân loại lại bài viết', CLASSIFICATION_FAILED: 'Tác vụ phân loại thất bại',
+  MODERATION_RESTORE: 'Mở lại nội dung bị ẩn', MODERATION_CONFIRM_HIDDEN: 'Xác nhận vi phạm (giữ ẩn)',
+  ACTIVATE_MODERATION_MODEL: 'Kích hoạt mô hình kiểm duyệt', UPDATE_MODERATION_SENSITIVITY: 'Đổi độ nhạy kiểm duyệt',
+  TEST_MODERATION_PREDICTION: 'Thử kiểm duyệt văn bản', TRAIN_MODERATION_MODEL: 'Huấn luyện mô hình kiểm duyệt',
 }
 const targetLabels: Record<string, string> = {
   ALL: 'Mọi bài viết đủ điều kiện', FAILED: 'Các tác vụ thất bại', UNCLASSIFIED: 'Bài chưa gán chủ đề', ONE: 'Một bài viết',
@@ -160,24 +165,31 @@ function Logs() {
   </div>
 }
 
-function Moderation() {
+function ModelsHub() {
+  const [tab, setTab] = useState<'moderation' | 'topic'>('moderation')
   return <div className="page">
-    <div className="page-intro"><div><h2>Trung tâm kiểm duyệt</h2><p>Báo cáo, cảnh báo và xử lý vi phạm.</p></div></div>
-    <div className="status-panel"><div className="status-intro"><div className="kpi-icon"><Icon name="shield" /></div>
-      <div><h3>Kiểm duyệt chưa khả dụng</h3><p>SoulSpace chưa có quy trình báo cáo, gửi cảnh báo hoặc ẩn nội dung dành cho quản trị viên.</p></div>
-    </div></div>
+    <div className="tab-strip" role="tablist" aria-label="Loại mô hình">
+      <button role="tab" aria-selected={tab === 'moderation'}
+        className={`tab-btn ${tab === 'moderation' ? 'active' : ''}`}
+        onClick={() => setTab('moderation')}>Kiểm duyệt nội dung & Huấn luyện</button>
+      <button role="tab" aria-selected={tab === 'topic'}
+        className={`tab-btn ${tab === 'topic' ? 'active' : ''}`}
+        onClick={() => setTab('topic')}>Phân loại chủ đề</button>
+    </div>
+    {tab === 'moderation' ? <ModerationModels /> : <ModelManagement />}
   </div>
 }
 
-function Settings({ goModels }: { goModels: () => void }) {
+function Settings({ goModels, goModeration }: { goModels: () => void; goModeration: () => void }) {
   return <div className="page settings-page">
     <div className="page-intro"><div><h2>Cài đặt</h2></div></div>
     <section className="settings-section">
-      <SectionHead title="Phân loại chủ đề" subtitle="Xem ngưỡng dự đoán và chọn mô hình từ trang quản lý mô hình." />
+      <SectionHead title="Mô hình AI & Huấn luyện" subtitle="Chọn mô hình kiểm duyệt HATE/OFFENSIVE, điều chỉnh độ nhạy, huấn luyện trên trình duyệt hoặc quản lý mô hình chủ đề." />
       <Button onClick={goModels}>Quản lý mô hình</Button>
     </section>
     <section className="settings-section">
-      <SectionHead title="Kiểm duyệt" subtitle="Cấu hình cảnh báo và kiểm duyệt chưa khả dụng." />
+      <SectionHead title="Trung tâm kiểm duyệt" subtitle="Xem danh sách bài viết/bình luận bị ẩn tự động và xử lý khiếu nại từ người dùng." />
+      <Button onClick={goModeration}>Mở trung tâm kiểm duyệt</Button>
     </section>
   </div>
 }
@@ -187,7 +199,8 @@ function SignIn({ user, loading, error, onSubmit, onLogout, retry }: {
   onSubmit: (username: string, password: string) => void; onLogout: () => void; retry: () => void
 }) {
   const signInURL = new URL(userApp)
-  signInURL.hash = '/signin'
+  const currentHash = window.location.hash.replace(/^#/, '') || '/dashboard'
+  signInURL.hash = `/signin?next=admin&path=${encodeURIComponent(currentHash.startsWith('/') ? currentHash : `/${currentHash}`)}`
   return <LoginFrame>
     {user ? <>
       <h1>Tài khoản chưa có quyền quản trị</h1><p className="muted">Bạn đang đăng nhập với @{user.username}.</p>
@@ -360,9 +373,9 @@ export default function App() {
         {page === 'dashboard' && <Dashboard name={name} goTopic={goTopic} goModels={goModels} />}
         {page === 'content' && <Content topic={topic} setTopic={setTopic} postId={postId} setPostId={setPostId} />}
         {page === 'moderation' && <Moderation />}
-        {page === 'models' && <div className="page"><ModelManagement /></div>}
+        {page === 'models' && <ModelsHub />}
         {page === 'logs' && <Logs />}
-        {page === 'settings' && <Settings goModels={goModels} />}
+        {page === 'settings' && <Settings goModels={goModels} goModeration={() => navigate('moderation')} />}
       </div>
     </main>
   </div>

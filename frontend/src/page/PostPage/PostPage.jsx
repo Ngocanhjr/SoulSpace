@@ -100,13 +100,21 @@ export default function PostPage() {
         },
       });
 
-      toast.success("Post successful!", { id: loadingToast });
-      if (response.data.failedFiles?.length) {
+      if (response.data.moderationStatus === "HIDDEN") {
         toast.warning(
-          `Post saved; ${response.data.failedFiles.length} images failed to upload.`,
+          "Bài viết đã bị tạm ẩn do phát hiện ngôn từ không chuẩn mực. Bạn có thể gửi khiếu nại nếu đây là nhầm lẫn.",
+          { id: loadingToast, duration: 6000 },
         );
+        navigate(`/post/${response.data.blogId}`);
+      } else {
+        toast.success("Post successful!", { id: loadingToast });
+        if (response.data.failedFiles?.length) {
+          toast.warning(
+            `Post saved; ${response.data.failedFiles.length} images failed to upload.`,
+          );
+        }
+        navigate(publish ? "/" : "/user");
       }
-      navigate(publish ? "/" : "/user");
     } catch (error) {
       toast.error(
         apiErrorMessage(

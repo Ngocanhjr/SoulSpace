@@ -16,4 +16,11 @@ public record CommentResponse(
         Instant createdAt,
         Instant updatedAt,
         boolean isDeleted,
-        long version) {}
+        long version,
+        String moderationStatus,
+        Integer moderationLabel,
+        String moderationReason,
+        UUID moderationCaseId,
+        String appealStatus,
+        String reviewNote,
+        boolean isHiddenPlaceholder) {}

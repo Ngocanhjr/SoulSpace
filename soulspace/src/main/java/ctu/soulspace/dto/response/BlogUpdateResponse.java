@@ -11,4 +11,28 @@ public record BlogUpdateResponse(
         List<String> failedDeleteFiles,
         List<String> failedUploadFiles,
         boolean published,
-        Instant updatedAt) {}
+        Instant updatedAt,
+        String moderationStatus,
+        UUID moderationCaseId,
+        String moderationReason) {
+    public BlogUpdateResponse(
+            UUID blogId,
+            String content,
+            List<String> successUrls,
+            List<String> failedDeleteFiles,
+            List<String> failedUploadFiles,
+            boolean published,
+            Instant updatedAt) {
+        this(
+                blogId,
+                content,
+                successUrls,
+                failedDeleteFiles,
+                failedUploadFiles,
+                published,
+                updatedAt,
+                "VISIBLE",
+                null,
+                null);
+    }
+}

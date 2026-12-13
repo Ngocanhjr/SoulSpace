@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../Timestamp";
 import { Skeleton } from "../Skeleton";
+import ModerationNotice from "../ModerationNotice.jsx";
 
 function checkedContent(value) {
   const content = value.trim();
@@ -20,7 +21,7 @@ function checkedContent(value) {
   return content;
 }
 
-function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit, onDelete}) {
+function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit, onDelete, onAppealed}) {
   const [mode, setMode] = useState(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,12 +50,18 @@ function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit
       setBusy(false);
     }
   };
-  const author = comment.username ? "@" + comment.username : "Deleted account";
+  const hiddenPlaceholder = Boolean(comment.isHiddenPlaceholder);
+  const hiddenByMod = comment.moderationStatus === "HIDDEN";
+  const author = hiddenPlaceholder
+    ? "Nội dung đã bị ẩn"
+    : comment.username
+      ? "@" + comment.username
+      : "Deleted account";
   return (
       <article ref={targetRef} className={`${style.commentBlock} ${targetRef ? style.targetComment : ""}`}
       style={{ marginLeft: Math.min(comment.depth, MAX_VISIBLE_COMMENT_LEVELS - 1) * COMMENT_INDENT_PX }}>
       <div className={style.commentRow}>
-        {comment.userId ? (
+        {comment.userId && !hiddenPlaceholder ? (
           <Link to={"/user/" + comment.userId} aria-label={"View profile of " + author}>
             <img src={comment.userAvatarUrl || DEFAULT_AVATAR_URL} alt="" className={style.avatar} />
           </Link>
@@ -62,20 +69,42 @@ function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit
         <div className={style.commentBody}>
           <div className={style.commentBubble}>
             <div className={style.commentHeader}>
-              {comment.userId ? <Link to={"/user/" + comment.userId}><strong>{author}</strong></Link> : <strong>{author}</strong>}
+              {comment.userId && !hiddenPlaceholder ? <Link to={"/user/" + comment.userId}><strong>{author}</strong></Link> : <strong>{author}</strong>}
               <Timestamp value={comment.createdAt} />
             </div>
             {comment.depth > 0 && <div className={style.replyContext}>
               Replying to {comment.parentUsername ? "@" + comment.parentUsername : "a comment from a deleted account"}
             </div>}
-            <p>{comment.isDeleted ? "Deleted comment" : comment.content}</p>
+            <p>
+              {comment.isDeleted
+                ? "Deleted comment"
+                : hiddenPlaceholder
+                  ? "Bình luận đã bị ẩn do vi phạm tiêu chuẩn cộng đồng."
+                  : comment.content}
+            </p>
+            {hiddenByMod && !hiddenPlaceholder && (
+              <ModerationNotice
+                compact
+                targetLabel="Bình luận"
+                moderationStatus={comment.moderationStatus}
+                moderationReason={comment.moderationReason}
+                moderationCaseId={comment.moderationCaseId}
+                appealStatus={comment.appealStatus}
+                reviewNote={comment.reviewNote}
+                onAppealed={onAppealed}
+              />
+            )}
           </div>
-          {!comment.isDeleted && (
+          {!comment.isDeleted && !hiddenPlaceholder && (
             <div className={style.commentActions}>
-              <button type="button" className={style.textButton} disabled={!currentUserId || busy}
-                onClick={() => open("reply")}>Reply</button>
+              {!hiddenByMod && (
+                <button type="button" className={style.textButton} disabled={!currentUserId || busy}
+                  onClick={() => open("reply")}>Reply</button>
+              )}
               {comment.userId === currentUserId && <>
-                <button type="button" className={style.textButton} disabled={busy} onClick={() => open("edit")}>Edit</button>
+                {!hiddenByMod && (
+                  <button type="button" className={style.textButton} disabled={busy} onClick={() => open("edit")}>Edit</button>
+                )}
                 <button type="button" className={style.textButton} disabled={busy} onClick={() => open("delete")}>Delete</button>
               </>}
               <span className={style.likeCount}>{comment.likesCount || 0} likes</span>
@@ -98,7 +127,7 @@ function CommentItem({comment, currentUserId, targetRef, onLike, onReply, onEdit
         <div className={style.commentAside}>
           <button type="button" className={style.iconButton + (comment.liked ? " " + style.iconButtonActive : "")}
             onClick={() => onLike(comment)} aria-label="Like comment" aria-pressed={comment.liked}
-            disabled={!currentUserId || comment.isDeleted}>♥</button>
+            disabled={!currentUserId || comment.isDeleted || hiddenPlaceholder || hiddenByMod}>♥</button>
         </div>
       </div>
     </article>
@@ -185,7 +214,12 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
       const response = await api.request({ method, url: path, data });
       onCommentAdded?.(response.data.commentsCount);
       await loadComments();
-      toast.success(response.data.message);
+      const saved = response.data.comment || response.data.reply;
+      if (saved?.moderationStatus === "HIDDEN") {
+        toast.warning(response.data.message || "Bình luận đã bị tạm ẩn do vi phạm tiêu chuẩn cộng đồng.");
+      } else {
+        toast.success(response.data.message);
+      }
       return response.data;
     } catch (error) {
       if (error.response?.status === 409) await loadComments();
@@ -243,7 +277,8 @@ export default function CommentPopup({postId, targetCommentId, onClose, onCommen
               onLike={(row) => likes.toggle(base + "/" + row.id + "/like", row.liked, row.likesCount)}
               onReply={(id, content) => mutate("post", base + "/" + id + "/reply", { content })}
               onEdit={(id, content, expectedVersion) => mutate("patch", base + "/" + id, { content, expectedVersion })}
-              onDelete={(id, expectedVersion) => mutate("delete", base + "/" + id, { expectedVersion })} />
+              onDelete={(id, expectedVersion) => mutate("delete", base + "/" + id, { expectedVersion })}
+              onAppealed={() => loadComments()} />
           )) : !loadError && <p className={style.emptyState}>No comments yet.</p>}
         </div>
         <form className={style.commentInputBox} onSubmit={submit}>

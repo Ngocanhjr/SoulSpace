@@ -18,4 +18,10 @@ public record BlogResponse(
         List<UUID> likedUserIds,
         boolean published,
         Instant createdAt,
-        Instant updatedAt) {}
+        Instant updatedAt,
+        String moderationStatus,
+        Integer moderationLabel,
+        String moderationReason,
+        UUID moderationCaseId,
+        String appealStatus,
+        String reviewNote) {}
