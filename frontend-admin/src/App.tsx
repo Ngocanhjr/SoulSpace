@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ModerationModels from './ModerationModels'
 
-type Page = 'dashboard' | 'content' | 'moderation' | 'logs' | 'settings'
+type Page = 'dashboard' | 'content' | 'moderation' | 'models' | 'logs' | 'settings'
 type ContentLevel = 'topics' | 'bài viết' | 'detail'
 
 const paths: Record<string, string> = {
@@ -131,7 +132,7 @@ function Sidebar({ page, setPage, open, close }: { page: Page; setPage: (p: Page
     {open && <button className="scrim" onClick={close} aria-label="Đóng điều hướng" />}
     <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="brand"><div className="brand-mark">S</div><div><strong>SoulSpace</strong><span>Quản trị</span></div></div>
-      <nav><p>Không gian làm việc</p>{nav('dashboard', 'Tổng quan', 'dashboard')}{nav('content', 'Quản lý nội dung', 'content')}{nav('moderation', 'Trung tâm kiểm duyệt', 'shield')}</nav>
+      <nav><p>Không gian làm việc</p>{nav('dashboard', 'Tổng quan', 'dashboard')}{nav('content', 'Quản lý nội dung', 'content')}{nav('moderation', 'Trung tâm kiểm duyệt', 'shield')}{nav('models', 'Mô hình kiểm duyệt', 'shield')}</nav>
       <div className="sidebar-bottom"><nav><p>Hệ thống</p>{nav('logs', 'Nhật ký hoạt động', 'activity')}{nav('settings', 'Cài đặt', 'settings')}<button className="nav-item"><Icon name="logout" /><span>Đăng xuất</span></button></nav>
         <div className="admin-card"><Avatar initials="EK" dark /><div><strong>Elena Kim</strong><span>Quản trị viên cấp cao</span></div><Icon name="more" /></div>
       </div>
@@ -339,12 +340,13 @@ export default function App() {
   const [menu,setMenu]=useState(false)
   const [notificationCase,setNotificationCase]=useState<{id:number;token:number}>()
   const setMainPage=(p:Page)=>{setPage(p); if(p==='content')setContentLevel('topics')}
-  const titles:Record<Page,string>={dashboard:'Tổng quan',content:'Quản lý nội dung',moderation:'Trung tâm kiểm duyệt',logs:'Nhật ký hoạt động',settings:'Cài đặt'}
+  const titles:Record<Page,string>={dashboard:'Tổng quan',content:'Quản lý nội dung',moderation:'Trung tâm kiểm duyệt',models:'Mô hình kiểm duyệt',logs:'Nhật ký hoạt động',settings:'Cài đặt'}
   const breadcrumb=page==='content'&&contentLevel!=='topics'?['Quản lý nội dung',topic,...(contentLevel==='detail'?['Bài viết Details']:[])]:undefined
   const screen=useMemo(()=>{
     if(page==='dashboard')return <Dashboard goModeration={()=>setPage('moderation')} goTopic={name=>{setTopic(name);setContentLevel('bài viết');setPage('content')}}/>
     if(page==='content')return <Content level={contentLevel} setLevel={setContentLevel} topic={topic} setTopic={setTopic}/>
     if(page==='moderation')return <Moderation initialCase={notificationCase}/>
+    if(page==='models')return <ModerationModels/>
     if(page==='logs')return <Logs/>
     return <Settings/>
   },[page,contentLevel,topic,notificationCase])

@@ -11,6 +11,10 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const proxy = process.env.SOULSPACE_LOCAL_MODERATION === '1'
+    ? { '/api/admin/moderation': 'http://127.0.0.1:8012' }
+    : undefined
+  const host = proxy ? '127.0.0.1' : process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0'
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
@@ -37,7 +41,8 @@ react(),
       },
     },
     server: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
+      host,
+      proxy,
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       // Tool files are separate from application source and must not trigger preview updates.
@@ -46,7 +51,8 @@ react(),
       },
     },
     preview: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
+      host,
+      proxy,
       port: parseInt(process.env.PORT || '8443'),
     },
   }
