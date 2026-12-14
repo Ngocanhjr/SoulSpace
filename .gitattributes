@@ -1,3 +1,8 @@
 infra/postgres/init/*.sh text eol=lf
 infra/postgres/*.sql text eol=lf
 *.sql text eol=lf
+ML/topic-classification/models/bilstm/*.pt filter=lfs diff=lfs merge=lfs -text
+ML/topic-classification/models/visobert/best.pt filter=lfs diff=lfs merge=lfs -text
+ML/topic-classification/models/xlm_roberta/model.safetensors filter=lfs diff=lfs merge=lfs -text
+ML/topic-classification/models/visobert/final/*.json -text
+ML/topic-classification/models/xlm_roberta/*.json -text
