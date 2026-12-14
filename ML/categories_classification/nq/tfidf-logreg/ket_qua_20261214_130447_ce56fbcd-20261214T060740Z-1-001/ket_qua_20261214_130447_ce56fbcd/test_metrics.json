@@ -1,0 +1,11 @@
+{
+  "model_name": "tfidf-logreg",
+  "macro_f1": 0.7932503005847059,
+  "micro_f1": 0.7924359204158451,
+  "samples_f1": 0.795586435208368,
+  "samples_jaccard_accuracy": 0.7426222667334335,
+  "exact_match_accuracy": 0.5783675513269905,
+  "hamming_loss": 0.0386579869804707,
+  "total_train_time_sec": 47.88,
+  "eval_test_time_sec": 0.96
+}

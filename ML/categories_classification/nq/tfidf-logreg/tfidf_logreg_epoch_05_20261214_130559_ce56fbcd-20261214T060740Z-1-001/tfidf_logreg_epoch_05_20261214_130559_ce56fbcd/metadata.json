@@ -1,0 +1,40 @@
+{
+  "model_name": "tfidf-logreg",
+  "epoch": 5,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ],
+  "thresholds": [
+    0.2,
+    0.2,
+    0.25,
+    0.40000000000000013,
+    0.30000000000000004,
+    0.2,
+    0.30000000000000004,
+    0.30000000000000004,
+    0.25,
+    0.40000000000000013,
+    0.25,
+    0.30000000000000004,
+    0.45000000000000007,
+    0.25,
+    0.30000000000000004
+  ],
+  "n_features": 131772,
+  "logreg_c": 4.0
+}

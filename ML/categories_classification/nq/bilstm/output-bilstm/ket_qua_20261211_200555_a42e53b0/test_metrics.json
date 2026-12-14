@@ -1,0 +1,11 @@
+{
+  "model_name": "bilstm",
+  "macro_f1": 0.7603560022071829,
+  "micro_f1": 0.7603396329772665,
+  "samples_f1": 0.7687018623172854,
+  "samples_jaccard_accuracy": 0.716462193289935,
+  "exact_match_accuracy": 0.5618427641462194,
+  "hamming_loss": 0.043815723585378066,
+  "total_train_time_sec": 107.43,
+  "eval_test_time_sec": 0.58
+}

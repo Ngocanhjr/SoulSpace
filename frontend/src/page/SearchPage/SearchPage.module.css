@@ -153,6 +153,13 @@
   box-sizing: border-box;
 }
 
+.searchInput::placeholder {
+  font-size: 13px;
+  color: #9ca3af;
+  font-weight: 400;
+  opacity: 1;
+}
+
 .searchInput:focus {
   box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.2);
 }

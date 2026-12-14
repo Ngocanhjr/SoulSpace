@@ -1,0 +1,6 @@
+epoch,model_folder,train_loss,val_loss,val_micro_f1,val_macro_f1,epoch_time_sec
+1,/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_01_20261214_130519_ce56fbcd,0.06849489589716039,0.10761233283281726,0.764492021813775,0.7608103917331086,7.89
+2,/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_02_20261214_130531_ce56fbcd,0.055610305248983,0.10517978140376863,0.7729179149191132,0.7694636519449845,11.07
+3,/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_03_20261214_130538_ce56fbcd,0.050273006192131355,0.10467714214951417,0.7734530938123753,0.7700231971217318,9.33
+4,/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_04_20261214_130548_ce56fbcd,0.047559137307556044,0.1045235781003033,0.7742965475952903,0.7708015662496807,8.46
+5,/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_05_20261214_130559_ce56fbcd,0.046054868372381666,0.10445982232732255,0.7752943524246657,0.7719218263255512,10.85

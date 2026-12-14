@@ -1,0 +1,45 @@
+{
+  "model_name": "bilstm",
+  "epoch": 2,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ],
+  "thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "max_length": 256,
+  "architecture": {
+    "embed_dim": 200,
+    "hidden_size": 128,
+    "num_layers": 2,
+    "dropout": 0.5
+  }
+}

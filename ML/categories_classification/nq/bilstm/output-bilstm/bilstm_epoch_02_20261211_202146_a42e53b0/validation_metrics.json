@@ -1,0 +1,9 @@
+{
+  "epoch": 2,
+  "model_folder": "/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_02_20261211_202146_a42e53b0",
+  "train_loss": 0.17301651796643516,
+  "val_loss": 0.1448813729473816,
+  "val_micro_f1": 0.7005210994175948,
+  "val_macro_f1": 0.6906178923027109,
+  "epoch_time_sec": 21.83
+}

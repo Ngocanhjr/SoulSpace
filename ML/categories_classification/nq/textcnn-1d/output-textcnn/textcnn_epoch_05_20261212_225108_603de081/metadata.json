@@ -1,0 +1,50 @@
+{
+  "model_name": "textcnn-1d",
+  "epoch": 5,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ],
+  "thresholds": [
+    0.25,
+    0.2,
+    0.5500000000000002,
+    0.30000000000000004,
+    0.3500000000000001,
+    0.3500000000000001,
+    0.6000000000000002,
+    0.45000000000000007,
+    0.30000000000000004,
+    0.45000000000000007,
+    0.3500000000000001,
+    0.45000000000000007,
+    0.5,
+    0.25,
+    0.30000000000000004
+  ],
+  "max_length": 256,
+  "architecture": {
+    "embed_dim": 200,
+    "num_filters": 128,
+    "kernel_sizes": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "dropout": 0.5
+  }
+}

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="SoulSpace-Diagram-Builder" version="24.7.17">
+  <diagram id="erd-ml" name="ERD Phân hệ Máy học &amp; Kiểm duyệt">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1720" pageHeight="1080" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title_2" value="&lt;b&gt;SƠ ĐỒ ERD CHI TIẾT PHÂN HỆ MÁY HỌC &amp; KIỂM DUYỆT NỘI DUNG SOULSPACE&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:13px;font-weight:normal;color:#475569'&gt;Liên kết giữa bảng cốt lõi (users, blogs, comments, categories) với phân hệ Phân loại 15 chủ đề và Kiểm duyệt 3 lớp&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Segoe UI;fontSize=20;fontColor=#0f172a;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="14" width="1660" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="categories_3" value="categories" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#dae8fc;swimlaneFillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1.8;fontColor=#1e3a5f;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="250" height="132" as="geometry"/>
+        </mxCell>
+        <mxCell id="categories_3_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;name VARCHAR(100)&lt;br/&gt;slug VARCHAR(100) [UQ]&lt;br/&gt;&lt;i&gt;(15 chủ đề cố định)&lt;/i&gt;" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="categories_3">
+          <mxGeometry x="0" y="34" width="250" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="blog_categories_4" value="blog_categories" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#d5e8d4;swimlaneFillColor=#ffffff;strokeColor=#82b366;strokeWidth=1.8;fontColor=#1f4d2b;" vertex="1" parent="1">
+          <mxGeometry x="375" y="110" width="325" height="132" as="geometry"/>
+        </mxCell>
+        <mxCell id="blog_categories_4_fields" value="&lt;b&gt;blog_id&lt;/b&gt; [PK/FK] UUID&lt;br/&gt;&lt;b&gt;category_id&lt;/b&gt; [PK/FK] UUID&lt;br/&gt;&lt;b&gt;category_source&lt;/b&gt; [PK] ('AUTO'|'MANUAL')&lt;br/&gt;confidence DOUBLE (0..1, NULL nếu MANUAL)" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="blog_categories_4">
+          <mxGeometry x="0" y="34" width="325" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_classification_jobs_5" value="topic_classification_jobs" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#d5e8d4;swimlaneFillColor=#ffffff;strokeColor=#82b366;strokeWidth=1.8;fontColor=#1f4d2b;" vertex="1" parent="1">
+          <mxGeometry x="795" y="100" width="340" height="174" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_classification_jobs_5_fields" value="&lt;b&gt;blog_id&lt;/b&gt; [PK/FK] UUID&lt;br/&gt;generation BIGINT · status (PENDING..FAILED)&lt;br/&gt;content_hash BYTEA(32) (SHA-256)&lt;br/&gt;attempts · failures (0..5)&lt;br/&gt;available_at · lease_until (4 phút)&lt;br/&gt;model_id · model_version · classified_at" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="topic_classification_jobs_5">
+          <mxGeometry x="0" y="34" width="340" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_model_config_6" value="topic_model_config" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#d5e8d4;swimlaneFillColor=#ffffff;strokeColor=#82b366;strokeWidth=1.8;fontColor=#1f4d2b;" vertex="1" parent="1">
+          <mxGeometry x="1235" y="105" width="315" height="153" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_model_config_6_fields" value="&lt;b&gt;singleton&lt;/b&gt; [PK] BOOLEAN = TRUE&lt;br/&gt;model_id TEXT (phobert_base_v2..)&lt;br/&gt;model_version TEXT&lt;br/&gt;threshold DOUBLE (0..1)&lt;br/&gt;activated_at TIMESTAMPTZ" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="topic_model_config_6">
+          <mxGeometry x="0" y="34" width="315" height="119" as="geometry"/>
+        </mxCell>
+        <mxCell id="blogs (mở rộng V6 &amp; V9)_7" value="blogs (mở rộng V6 &amp; V9)" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#dae8fc;swimlaneFillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1.8;fontColor=#1e3a5f;" vertex="1" parent="1">
+          <mxGeometry x="375" y="385" width="350" height="216" as="geometry"/>
+        </mxCell>
+        <mxCell id="blogs (mở rộng V6 &amp; V9)_7_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;author_id [FK] UUID&lt;br/&gt;content TEXT (≤ 5.000 ký tự)&lt;br/&gt;published BOOLEAN&lt;br/&gt;category_mode ('AUTO' | 'MANUAL')&lt;br/&gt;moderation_status ('VISIBLE'|'HIDDEN'|'PENDING')&lt;br/&gt;moderation_label (0|1|2) · confidence&lt;br/&gt;moderation_reason · moderated_at" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="blogs (mở rộng V6 &amp; V9)_7">
+          <mxGeometry x="0" y="34" width="350" height="182" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_8" value="users" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#dae8fc;swimlaneFillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1.8;fontColor=#1e3a5f;" vertex="1" parent="1">
+          <mxGeometry x="865" y="420" width="245" height="111" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_8_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;username [UQ] · fullname&lt;br/&gt;avatar_media_id [FK]" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="users_8">
+          <mxGeometry x="0" y="34" width="245" height="77" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_admins_9" value="topic_admins" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#e1d5e7;swimlaneFillColor=#ffffff;strokeColor=#9673a6;strokeWidth=1.8;fontColor=#3d234d;" vertex="1" parent="1">
+          <mxGeometry x="1235" y="375" width="250" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="topic_admins_9_fields" value="&lt;b&gt;user_id&lt;/b&gt; [PK/FK] UUID&lt;br/&gt;&lt;i&gt;(Phân quyền ADMIN)&lt;/i&gt;" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="topic_admins_9">
+          <mxGeometry x="0" y="34" width="250" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin_activity_10" value="admin_activity" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#e1d5e7;swimlaneFillColor=#ffffff;strokeColor=#9673a6;strokeWidth=1.8;fontColor=#3d234d;" vertex="1" parent="1">
+          <mxGeometry x="1235" y="500" width="315" height="153" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin_activity_10_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] BIGINT IDENTITY&lt;br/&gt;actor_id [FK] UUID&lt;br/&gt;action TEXT (ACTIVATE / REVIEW / TRAIN)&lt;br/&gt;target TEXT · result TEXT&lt;br/&gt;created_at TIMESTAMPTZ" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="admin_activity_10">
+          <mxGeometry x="0" y="34" width="315" height="119" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments (mở rộng V9)_11" value="comments (mở rộng V9)" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#dae8fc;swimlaneFillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1.8;fontColor=#1e3a5f;" vertex="1" parent="1">
+          <mxGeometry x="40" y="720" width="345" height="174" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments (mở rộng V9)_11_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;blog_id [FK] · author_id [FK] · parent_id [FK]&lt;br/&gt;content TEXT (≤ 2.000) · deleted_at&lt;br/&gt;moderation_status ('VISIBLE'|'HIDDEN'|'PENDING')&lt;br/&gt;moderation_label (0|1|2) · confidence&lt;br/&gt;moderation_reason · moderated_at" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="comments (mở rộng V9)_11">
+          <mxGeometry x="0" y="34" width="345" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="moderation_cases_12" value="moderation_cases" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#ffe6cc;swimlaneFillColor=#ffffff;strokeColor=#d79b00;strokeWidth=1.8;fontColor=#663c00;" vertex="1" parent="1">
+          <mxGeometry x="495" y="700" width="385" height="258" as="geometry"/>
+        </mxCell>
+        <mxCell id="moderation_cases_12_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;target_type ('BLOG' | 'COMMENT')&lt;br/&gt;blog_id [FK] · comment_id [FK]&lt;br/&gt;author_id [FK] · reviewer_id [FK]&lt;br/&gt;content_snapshot TEXT&lt;br/&gt;predicted_label (1|2) · confidence&lt;br/&gt;model_id · model_version&lt;br/&gt;status (AUTO_HIDDEN|APPEALED|APPROVED|CONFIRMED)&lt;br/&gt;appeal_reason · appealed_at&lt;br/&gt;review_note · &lt;b&gt;final_label&lt;/b&gt; (0|1|2) · reviewed_at" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="moderation_cases_12">
+          <mxGeometry x="0" y="34" width="385" height="224" as="geometry"/>
+        </mxCell>
+        <mxCell id="moderation_notifications_13" value="moderation_notifications" style="swimlane;startSize=34;horizontal=1;rounded=0;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=14;fontStyle=1;fillColor=#ffe6cc;swimlaneFillColor=#ffffff;strokeColor=#d79b00;strokeWidth=1.8;fontColor=#663c00;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="735" width="375" height="195" as="geometry"/>
+        </mxCell>
+        <mxCell id="moderation_notifications_13_fields" value="&lt;b&gt;id&lt;/b&gt; [PK] UUID&lt;br/&gt;recipient_id [FK] UUID&lt;br/&gt;case_id [FK] UUID&lt;br/&gt;blog_id [FK] · comment_id [FK]&lt;br/&gt;type ('CONTENT_HIDDEN'|'APPEAL_APPROVED'|'REJECTED')&lt;br/&gt;title TEXT · message TEXT&lt;br/&gt;created_at · read_at" style="text;whiteSpace=wrap;html=1;fontFamily=Segoe UI;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=6;strokeColor=none;fillColor=none;fontColor=#1e293b;" vertex="1" parent="moderation_notifications_13">
+          <mxGeometry x="0" y="34" width="375" height="161" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_14" value="1 : 0..N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#2f855a;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="categories_3" target="blog_categories_4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_15" value="1 : 0..N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#2f855a;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="blogs (mở rộng V6 &amp; V9)_7" target="blog_categories_4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_16" value="1 : 0..1 (trigger)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#2f855a;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToOne;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.2;exitDx=0;exitDy=0;entryX=0.0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="blogs (mở rộng V6 &amp; V9)_7" target="topic_classification_jobs_5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_17" value="active model" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#2f855a;strokeWidth=1.6;startArrow=ERzeroToOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="topic_model_config_6" target="topic_classification_jobs_5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_18" value="author" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#475569;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="users_8" target="blogs (mở rộng V6 &amp; V9)_7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_19" value="1 : 0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#7e22ce;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToOne;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.3;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="users_8" target="topic_admins_9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_20" value="actor" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#7e22ce;strokeWidth=1.6;startArrow=ERzeroToOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.7;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="users_8" target="admin_activity_10">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_21" value="1 : 0..N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#475569;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.0;exitY=0.6;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="blogs (mở rộng V6 &amp; V9)_7" target="comments (mở rộng V9)_11">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_22" value="BLOG case" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#b45309;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.65;exitY=1.0;exitDx=0;exitDy=0;entryX=0.3;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="blogs (mở rộng V6 &amp; V9)_7" target="moderation_cases_12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_23" value="COMMENT case" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#b45309;strokeWidth=1.6;startArrow=ERzeroToOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.55;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="comments (mở rộng V9)_11" target="moderation_cases_12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_24" value="author / reviewer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#b45309;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.35;exitY=1.0;exitDx=0;exitDy=0;entryX=0.8;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="users_8" target="moderation_cases_12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_25" value="recipient" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#b45309;strokeWidth=1.6;startArrow=ERmandOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;entryX=0.25;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="users_8" target="moderation_notifications_13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_26" value="1 : 0..N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Segoe UI;fontSize=11;fontColor=#1e293b;strokeColor=#b45309;strokeWidth=1.6;startArrow=ERzeroToOne;startFill=1;endArrow=ERzeroToMany;endFill=0;labelBackgroundColor=#ffffff;jumpStyle=gap;jumpSize=8;exitX=1.0;exitY=0.55;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="moderation_cases_12" target="moderation_notifications_13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

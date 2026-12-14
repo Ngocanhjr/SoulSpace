@@ -1,0 +1,41 @@
+{
+  "dataset": "/content/drive/MyDrive/a-student/8-soulspace/dataset/tongHopNhan_final.csv",
+  "model_name": "textcnn-1d",
+  "seed": 42,
+  "max_length": 256,
+  "max_vocab_size": 30000,
+  "min_freq": 2,
+  "embed_dim": 200,
+  "num_filters": 128,
+  "kernel_sizes": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "dropout": 0.5,
+  "batch_size": 64,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "max_epochs": 5,
+  "patience": 3,
+  "val_size": 0.1,
+  "test_size": 0.1,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ]
+}

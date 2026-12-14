@@ -1,0 +1,9 @@
+{
+  "epoch": 5,
+  "model_folder": "/content/drive/MyDrive/8-soulspace/tfidf-logreg/output-tfidf-logreg/tfidf_logreg_epoch_05_20261214_130559_ce56fbcd",
+  "train_loss": 0.046054868372381666,
+  "val_loss": 0.10445982232732255,
+  "val_micro_f1": 0.7752943524246657,
+  "val_macro_f1": 0.7719218263255512,
+  "epoch_time_sec": 10.85
+}

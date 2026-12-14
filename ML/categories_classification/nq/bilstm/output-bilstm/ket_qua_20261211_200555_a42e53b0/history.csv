@@ -1,0 +1,6 @@
+epoch,model_folder,train_loss,val_loss,val_micro_f1,val_macro_f1,epoch_time_sec
+1,/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_01_20261211_202123_a42e53b0,0.2704143815593282,0.1822775596436227,0.5752669652084051,0.5382375426808104,22.31
+2,/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_02_20261211_202146_a42e53b0,0.17301651796643516,0.1448813729473816,0.7005210994175948,0.6906178923027109,21.83
+3,/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_03_20261211_202206_a42e53b0,0.14355496239435622,0.12952226515747942,0.7403435607188958,0.7340738771797661,20.62
+4,/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_04_20261211_202228_a42e53b0,0.1270512594323754,0.12443089041143399,0.7521619496855346,0.7463212866740697,21.88
+5,/content/drive/MyDrive/a-student/8-soulspace/biLSTM-2-layer/output-bilstm/bilstm_epoch_05_20261211_202249_a42e53b0,0.11520772732930987,0.1212966651668038,0.766488753335875,0.7628467416693915,20.57

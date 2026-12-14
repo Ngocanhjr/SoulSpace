@@ -1,0 +1,30 @@
+{
+  "dataset": "/content/drive/MyDrive/8-soulspace/dataset/tongHopNhan_final.csv",
+  "pretrained_model": "uitnlp/visobert",
+  "seed": 42,
+  "max_length": 256,
+  "batch_size": 16,
+  "learning_rate": 2e-05,
+  "max_epochs": 5,
+  "patience": 2,
+  "gradient_accumulation": 2,
+  "val_size": 0.1,
+  "test_size": 0.1,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ]
+}

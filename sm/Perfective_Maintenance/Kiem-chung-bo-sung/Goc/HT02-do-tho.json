@@ -1,0 +1,489 @@
+{
+  "route": "/api/v1/soulspaces",
+  "actor": "Demo A",
+  "warmup": 10,
+  "blocks": 3,
+  "samples_per_block": 20,
+  "samples": [
+    {
+      "block": 1,
+      "request": 1,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 49.149
+    },
+    {
+      "block": 1,
+      "request": 2,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 45.829
+    },
+    {
+      "block": 1,
+      "request": 3,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 45.206
+    },
+    {
+      "block": 1,
+      "request": 4,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 45.181
+    },
+    {
+      "block": 1,
+      "request": 5,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 54.919
+    },
+    {
+      "block": 1,
+      "request": 6,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 52.12
+    },
+    {
+      "block": 1,
+      "request": 7,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 50.446
+    },
+    {
+      "block": 1,
+      "request": 8,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 42.31
+    },
+    {
+      "block": 1,
+      "request": 9,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 43.475
+    },
+    {
+      "block": 1,
+      "request": 10,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 41.988
+    },
+    {
+      "block": 1,
+      "request": 11,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 47.251
+    },
+    {
+      "block": 1,
+      "request": 12,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 45.808
+    },
+    {
+      "block": 1,
+      "request": 13,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 45.649
+    },
+    {
+      "block": 1,
+      "request": 14,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 40.634
+    },
+    {
+      "block": 1,
+      "request": 15,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 49.023
+    },
+    {
+      "block": 1,
+      "request": 16,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 40.844
+    },
+    {
+      "block": 1,
+      "request": 17,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 49.324
+    },
+    {
+      "block": 1,
+      "request": 18,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 86.234
+    },
+    {
+      "block": 1,
+      "request": 19,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 55.2
+    },
+    {
+      "block": 1,
+      "request": 20,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 63.636
+    },
+    {
+      "block": 2,
+      "request": 1,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 46.426
+    },
+    {
+      "block": 2,
+      "request": 2,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 57.813
+    },
+    {
+      "block": 2,
+      "request": 3,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 40.625
+    },
+    {
+      "block": 2,
+      "request": 4,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 46.448
+    },
+    {
+      "block": 2,
+      "request": 5,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 42.134
+    },
+    {
+      "block": 2,
+      "request": 6,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 40.867
+    },
+    {
+      "block": 2,
+      "request": 7,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 41.081
+    },
+    {
+      "block": 2,
+      "request": 8,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 37.656
+    },
+    {
+      "block": 2,
+      "request": 9,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 44.128
+    },
+    {
+      "block": 2,
+      "request": 10,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 38.344
+    },
+    {
+      "block": 2,
+      "request": 11,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 39.703
+    },
+    {
+      "block": 2,
+      "request": 12,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 43.325
+    },
+    {
+      "block": 2,
+      "request": 13,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 42.241
+    },
+    {
+      "block": 2,
+      "request": 14,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.789
+    },
+    {
+      "block": 2,
+      "request": 15,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 31.372
+    },
+    {
+      "block": 2,
+      "request": 16,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.376
+    },
+    {
+      "block": 2,
+      "request": 17,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 32.456
+    },
+    {
+      "block": 2,
+      "request": 18,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 36.102
+    },
+    {
+      "block": 2,
+      "request": 19,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 41.125
+    },
+    {
+      "block": 2,
+      "request": 20,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.983
+    },
+    {
+      "block": 3,
+      "request": 1,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.346
+    },
+    {
+      "block": 3,
+      "request": 2,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.291
+    },
+    {
+      "block": 3,
+      "request": 3,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 32.673
+    },
+    {
+      "block": 3,
+      "request": 4,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 37.09
+    },
+    {
+      "block": 3,
+      "request": 5,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 34.685
+    },
+    {
+      "block": 3,
+      "request": 6,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 33.712
+    },
+    {
+      "block": 3,
+      "request": 7,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 33.453
+    },
+    {
+      "block": 3,
+      "request": 8,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 43.995
+    },
+    {
+      "block": 3,
+      "request": 9,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 34.098
+    },
+    {
+      "block": 3,
+      "request": 10,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 35.499
+    },
+    {
+      "block": 3,
+      "request": 11,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 41.715
+    },
+    {
+      "block": 3,
+      "request": 12,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 58.762
+    },
+    {
+      "block": 3,
+      "request": 13,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 76.436
+    },
+    {
+      "block": 3,
+      "request": 14,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 68.445
+    },
+    {
+      "block": 3,
+      "request": 15,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 38.027
+    },
+    {
+      "block": 3,
+      "request": 16,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 37.291
+    },
+    {
+      "block": 3,
+      "request": 17,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 36.614
+    },
+    {
+      "block": 3,
+      "request": 18,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 34.951
+    },
+    {
+      "block": 3,
+      "request": 19,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 32.77
+    },
+    {
+      "block": 3,
+      "request": 20,
+      "status": 200,
+      "posts": 23,
+      "bytes": 10580,
+      "ms": 32.061
+    }
+  ]
+}

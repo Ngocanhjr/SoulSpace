@@ -1,0 +1,11 @@
+{
+  "model_name": "uitnlp/visobert",
+  "macro_f1": 0.8456299915195752,
+  "micro_f1": 0.8459553261546676,
+  "samples_f1": 0.8583985104641089,
+  "samples_jaccard_accuracy": 0.8151936237689867,
+  "exact_match_accuracy": 0.6807711567351027,
+  "hamming_loss": 0.028893340010015024,
+  "total_train_time_sec": 1199.53,
+  "eval_test_time_sec": 24.68
+}

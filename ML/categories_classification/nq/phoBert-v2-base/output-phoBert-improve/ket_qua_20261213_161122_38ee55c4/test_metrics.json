@@ -1,0 +1,11 @@
+{
+  "model_name": "vinai/phobert-base-v2",
+  "macro_f1": 0.8533531232860382,
+  "micro_f1": 0.8538241601143675,
+  "samples_f1": 0.8643950052062219,
+  "samples_jaccard_accuracy": 0.8230375324892101,
+  "exact_match_accuracy": 0.6932899349023536,
+  "hamming_loss": 0.02730762810882991,
+  "total_train_time_sec": 1784.12,
+  "eval_test_time_sec": 24.63
+}

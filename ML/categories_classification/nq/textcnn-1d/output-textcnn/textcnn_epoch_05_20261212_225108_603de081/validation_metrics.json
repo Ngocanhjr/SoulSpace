@@ -1,0 +1,9 @@
+{
+  "epoch": 5,
+  "model_folder": "/content/drive/MyDrive/a-student/8-soulspace/textCNN-1D/output-textcnn/textcnn_epoch_05_20261212_225108_603de081",
+  "train_loss": 0.16548786758379794,
+  "val_loss": 0.1487641314888503,
+  "val_micro_f1": 0.7269671807038355,
+  "val_macro_f1": 0.7196254218222072,
+  "epoch_time_sec": 5.78
+}

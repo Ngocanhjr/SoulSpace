@@ -1,0 +1,9 @@
+{
+  "epoch": 5,
+  "model_folder": "/content/drive/MyDrive/8-soulspace/visoBert/output-visobert/visobert_epoch_05_20261214_002403_afb3e026",
+  "train_loss": 0.02963634296467822,
+  "val_loss": 0.08144849242396499,
+  "val_micro_f1": 0.8470159453302961,
+  "val_macro_f1": 0.8463816837735921,
+  "epoch_time_sec": 243.85
+}

@@ -1,0 +1,9 @@
+{
+  "epoch": 7,
+  "model_folder": "/content/drive/MyDrive/8-soulspace/phoBert-v2-base/output-phoBert-improve/phobert_epoch_07_20261213_165542_38ee55c4",
+  "train_loss": 0.023872642195103103,
+  "val_loss": 0.08337075507348449,
+  "val_micro_f1": 0.85142704721259,
+  "val_macro_f1": 0.8514272676491245,
+  "epoch_time_sec": 258.67
+}

@@ -1,0 +1,40 @@
+{
+  "dataset": "/content/drive/MyDrive/8-soulspace/dataset/tongHopNhan_final.csv",
+  "model_name": "tfidf-logreg",
+  "seed": 42,
+  "word_max_features": 80000,
+  "word_ngram_range": [
+    1,
+    2
+  ],
+  "word_min_df": 2,
+  "char_max_features": 60000,
+  "char_ngram_range": [
+    3,
+    5
+  ],
+  "char_min_df": 3,
+  "logreg_c": 4.0,
+  "iters_per_epoch": 2,
+  "max_epochs": 5,
+  "patience": 3,
+  "val_size": 0.1,
+  "test_size": 0.1,
+  "label_names": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ]
+}

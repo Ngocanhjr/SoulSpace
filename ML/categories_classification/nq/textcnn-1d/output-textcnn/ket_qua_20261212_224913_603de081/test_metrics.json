@@ -1,0 +1,11 @@
+{
+  "model_name": "textcnn-1d",
+  "macro_f1": 0.723622174328581,
+  "micro_f1": 0.724416681976851,
+  "samples_f1": 0.7159978062331592,
+  "samples_jaccard_accuracy": 0.661296110832916,
+  "exact_match_accuracy": 0.4989984977466199,
+  "hamming_loss": 0.0500751126690035,
+  "total_train_time_sec": 31.59,
+  "eval_test_time_sec": 0.31
+}
