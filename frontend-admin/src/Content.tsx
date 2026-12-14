@@ -9,6 +9,25 @@ import {
 
 const admin = '/api/v1/admin'
 const postColumns = ['Bài viết', 'Tác giả', 'Thời gian đăng', 'Lượt thích', 'Bình luận', 'Chủ đề', 'Phân loại', 'Hiển thị']
+const topicImages: Record<string, string> = {
+  'hoc-tap': '/topics/hoc-tap.jpg',
+  'cong-viec': '/topics/cong-viec.jpg',
+  'tinh-cam': '/topics/tinh-cam.jpg',
+  'gia-dinh': '/topics/gia-dinh.jpg',
+  'suc-khoe': '/topics/suc-khoe.jpg',
+  'cuoc-song': '/topics/cuoc-song.jpg',
+  'tai-chinh': '/topics/tai-chinh.jpg',
+  'cong-nghe': '/topics/cong-nghe.jpg',
+  'giai-tri': '/topics/giai-tri.jpg',
+  'the-thao': '/topics/the-thao.jpg',
+  'du-lich': '/topics/du-lich.jpg',
+  'am-thuc': '/topics/am-thuc.jpg',
+  'lam-dep': '/topics/lam-dep.jpg',
+  'mua-sam': '/topics/mua-sam.jpg',
+  'xa-hoi': '/topics/xa-hoi.jpg',
+  unclassified: '/topics/unclassified.jpg',
+}
+const topicImage = (slug: string) => topicImages[slug] ?? topicImages.unclassified
 
 type Post = {
   id: string
@@ -68,22 +87,29 @@ function Topics({ select, resource }: { select: (topic: Topic) => void; resource
       </div>
     </div>
     <ResourceState {...resource} label="Đang tải chủ đề" skeleton={<div className="topic-grid">
-      {Array.from({ length: 6 }, (_, index) => <div className="topic-card skeleton-topic" key={index}>
-        <Skeleton width={34} height={34} /><Skeleton width="55%" height={20} />
+      {Array.from({ length: 6 }, (_, index) => <div className="topic-card topic-card-photo skeleton-topic" key={index}>
+        <Skeleton width="55%" height={22} />
         <div className="topic-counts"><Skeleton width="55%" height={32} /><Skeleton width="55%" height={32} /></div>
-        <Skeleton width={100} />
       </div>)}
     </div>} />
     {filtered.length ? <div className="topic-grid">{filtered.map(topic =>
-      <article className="topic-card" key={topic.slug}>
-        <div className="topic-top"><span className="topic-icon"><Icon name={topic.id ? 'content' : 'clock'} /></span></div>
-        <h3>{topic.name}</h3>
-        <div className="topic-counts">
-          <div><strong>{formatNumber(topic.posts)}</strong><span>Bài viết</span></div>
-          <div><strong>{formatNumber(topic.comments)}</strong><span>Bình luận</span></div>
+      <button
+        type="button"
+        className="topic-card topic-card-photo"
+        key={topic.slug}
+        onClick={() => select(topic)}
+        aria-label={`Xem bài viết chủ đề ${topic.name}`}
+      >
+        <img className="topic-bg" src={topicImage(topic.slug)} alt="" loading="lazy" />
+        <span className="topic-scrim" aria-hidden="true" />
+        <div className="topic-content">
+          <h3>{topic.name}</h3>
+          <div className="topic-counts">
+            <div><strong>{formatNumber(topic.posts)}</strong><span>Bài viết</span></div>
+            <div><strong>{formatNumber(topic.comments)}</strong><span>Bình luận</span></div>
+          </div>
         </div>
-        <div className="topic-foot"><Button variant="link" onClick={() => select(topic)}>Xem bài viết <Icon name="arrow" size={15} /></Button></div>
-      </article>)}</div> : resource.data && <Empty title="Không tìm thấy chủ đề" text="Hãy thử một từ khóa khác." />}
+      </button>)}</div> : resource.data && <Empty title="Không tìm thấy chủ đề" text="Hãy thử một từ khóa khác." />}
   </>
 }
 

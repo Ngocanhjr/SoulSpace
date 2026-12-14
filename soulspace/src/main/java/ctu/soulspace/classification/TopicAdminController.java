@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -25,12 +26,19 @@ public class TopicAdminController {
     private final TopicJobs jobs;
     private final AdminActivity activity;
     private final AdminContent content;
+    private final TopicUserService topicUsers;
 
-    TopicAdminController(TopicModels models, TopicJobs jobs, AdminActivity activity, AdminContent content) {
+    TopicAdminController(
+            TopicModels models,
+            TopicJobs jobs,
+            AdminActivity activity,
+            AdminContent content,
+            TopicUserService topicUsers) {
         this.models = models;
         this.jobs = jobs;
         this.activity = activity;
         this.content = content;
+        this.topicUsers = topicUsers;
     }
 
     public record Apply(String modelId, boolean reclassify) {}
@@ -67,6 +75,18 @@ public class TopicAdminController {
         return jobs.counts();
     }
 
+    @GetMapping("/live-results")
+    public AdminContent.LiveResults liveResults(
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(defaultValue = "all") String range) {
+        return content.liveResults(limit, range);
+    }
+
+    @GetMapping("/feedback-summary")
+    public TopicUserService.FeedbackSummary feedbackSummary() {
+        return topicUsers.adminFeedbackSummary();
+    }
+
     @PostMapping("/jobs/reclassify")
     public Map<String, Integer> reclassify(@RequestBody Reclassify request, Principal actor) {
         if (request.scope() == null
@@ -75,9 +95,12 @@ public class TopicAdminController {
             throw new AppException(ErrorCode.VALIDATION_FAILED);
         if (request.blogId() != null) {
             return activity.track(actor.getName(), "RECLASSIFY_POST", request.blogId().toString(),
-                    () -> Map.of("queued", content.reclassify(request.blogId())));
+                    () -> Map.of("queued", content.reclassify(request.blogId()), "restored", 0));
         }
         return activity.track(actor.getName(), "RECLASSIFY_JOBS", request.scope(),
-                () -> Map.of("queued", jobs.requeue(request.scope(), request.blogId())));
+                () -> {
+                    var result = jobs.requeueWithStats(request.scope(), request.blogId());
+                    return Map.of("queued", result.queued(), "restored", result.restored());
+                });
     }
 }

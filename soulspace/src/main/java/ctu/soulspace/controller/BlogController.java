@@ -1,5 +1,6 @@
 package ctu.soulspace.controller;
 
+import ctu.soulspace.classification.TopicUserService;
 import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.dto.response.BlogCreateResponse;
 import ctu.soulspace.dto.response.BlogResponse;
@@ -86,7 +87,19 @@ public class BlogController {
             @RequestParam MultiValueMap<String, String> fields,
             MultipartHttpServletRequest request,
             Authentication authentication) {
-        Set<String> allowed = Set.of("content", "published", "userId", "username");
+        Set<String> allowed =
+                Set.of(
+                        "content",
+                        "published",
+                        "userId",
+                        "username",
+                        "topics",
+                        "topicMode",
+                        "suggestedTopics",
+                        "suggestedConfidences",
+                        "suggestedModelId",
+                        "suggestedModelVersion",
+                        "suggestionRating");
         if (!allowed.containsAll(fields.keySet())
                 || fields.values().stream().anyMatch(values -> values.size() != 1)
                 || !Set.of("files").containsAll(request.getMultiFileMap().keySet())) {
@@ -102,8 +115,40 @@ public class BlogController {
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED, Map.of("published", "Use true or false"));
         }
+        String topicMode = fields.getFirst("topicMode");
+        if (topicMode != null && !Set.of("AUTO", "MANUAL").contains(topicMode)) {
+            throw new AppException(
+                    ErrorCode.VALIDATION_FAILED, Map.of("topicMode", "Use AUTO or MANUAL"));
+        }
+        String rating = fields.getFirst("suggestionRating");
+        if (rating != null && !rating.isBlank() && !Set.of("UP", "DOWN").contains(rating)) {
+            throw new AppException(
+                    ErrorCode.VALIDATION_FAILED, Map.of("suggestionRating", "Use UP or DOWN"));
+        }
+        TopicUserService.CreateTopics createTopics = null;
+        if (fields.containsKey("topics")
+                || fields.containsKey("topicMode")
+                || fields.containsKey("suggestedTopics")
+                || fields.containsKey("suggestedConfidences")
+                || fields.containsKey("suggestedModelId")
+                || fields.containsKey("suggestionRating")) {
+            createTopics =
+                    new TopicUserService.CreateTopics(
+                            TopicUserService.parseCsvSlugs(fields.getFirst("topics")),
+                            topicMode,
+                            TopicUserService.parseCsvSlugs(fields.getFirst("suggestedTopics")),
+                            TopicUserService.parseConfidences(fields.getFirst("suggestedConfidences")),
+                            fields.getFirst("suggestedModelId"),
+                            fields.getFirst("suggestedModelVersion"),
+                            rating);
+        }
         List<MultipartFile> files = request.getFiles("files");
-        return blogs.create(actor, fields.getFirst("content"), !"false".equals(published), files);
+        return blogs.create(
+                actor,
+                fields.getFirst("content"),
+                !"false".equals(published),
+                files,
+                createTopics);
     }
 
     @PatchMapping("/api/v1/blogs/access")

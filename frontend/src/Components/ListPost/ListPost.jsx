@@ -12,6 +12,7 @@ import { useLikes } from "../../config/useLikes";
 import { toggleShare } from "../../config/shares";
 import RepostIcon from "../RepostIcon";
 import { PostSkeleton } from "../Skeleton";
+import { TopicTags } from "../TopicTags";
 const CONTENT_PREVIEW_LENGTH = 220;
 
 export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoaded, paginated = false }) {
@@ -239,6 +240,8 @@ export default function ListPost({ sourceUrl = "/api/v1/soulspaces", onPostsLoad
                     </button>
                   </div>
                 )}
+
+                <TopicTags topics={post.topics} />
 
                 {Array.isArray(post.imageContentUrls) &&
                   post.imageContentUrls.map((url, index) => (

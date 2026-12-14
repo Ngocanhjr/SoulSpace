@@ -24,4 +24,8 @@ public record BlogResponse(
         String moderationReason,
         UUID moderationCaseId,
         String appealStatus,
-        String reviewNote) {}
+        String reviewNote,
+        List<TopicTag> topics,
+        String categoryMode) {
+    public record TopicTag(String slug, String name) {}
+}

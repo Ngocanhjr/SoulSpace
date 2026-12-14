@@ -1,6 +1,7 @@
 package ctu.soulspace.service;
 
 import ctu.soulspace.classification.TopicPrediction;
+import ctu.soulspace.classification.TopicUserService;
 import ctu.soulspace.moderation.ModerationService;
 
 import ctu.soulspace.constants.ErrorCode;
@@ -49,6 +50,7 @@ public class BlogService {
     private final MediaService media;
     private final EmbeddingJobRepository embeddingJobs;
     private final ModerationService moderation;
+    private final TopicUserService topicUsers;
     private final TransactionTemplate transactions;
 
     public BlogService(
@@ -57,17 +59,28 @@ public class BlogService {
             MediaService media,
             EmbeddingJobRepository embeddingJobs,
             ModerationService moderation,
+            TopicUserService topicUsers,
             PlatformTransactionManager transactionManager) {
         this.blogs = blogs;
         this.users = users;
         this.media = media;
         this.embeddingJobs = embeddingJobs;
         this.moderation = moderation;
+        this.topicUsers = topicUsers;
         transactions = new WriteTransaction(transactionManager);
     }
 
     public BlogCreateResponse create(
             UUID actor, String content, boolean published, List<MultipartFile> files) {
+        return create(actor, content, published, files, null);
+    }
+
+    public BlogCreateResponse create(
+            UUID actor,
+            String content,
+            boolean published,
+            List<MultipartFile> files,
+            TopicUserService.CreateTopics createTopics) {
         String body = normalizeContent(content == null ? "" : content);
         if (body.isEmpty() && files.isEmpty())
             throw invalid("content", "Add text or at least one image");
@@ -103,6 +116,16 @@ public class BlogService {
         } catch (RuntimeException exception) {
             media.discard(uploaded);
             throw exception;
+        }
+        if (createTopics != null) {
+            try {
+                topicUsers.applyOnCreate(response.blogId(), actor, createTopics);
+            } catch (RuntimeException topicError) {
+                log.warn(
+                        "event=blog_create_topics_failed blog_id={} reason={}",
+                        response.blogId(),
+                        topicError.getMessage());
+            }
         }
         ModerationService.Outcome outcome =
                 moderation.evaluateBlog(response.blogId(), actor, body);
@@ -310,6 +333,15 @@ public class BlogService {
                 : blogs.findTopicFeed(topicSlug(topic), null, null, Limit.unlimited()), viewer);
     }
 
+    @Transactional(readOnly = true)
+    public List<BlogResponse> feedByTopic(UUID viewer, String slugOrLabel, int pageSize) {
+        if (pageSize < 1 || pageSize > 50) throw invalid("limit", "Use 1 to 50");
+        if (slugOrLabel == null || slugOrLabel.isBlank()) throw invalid("topic", "Unknown topic");
+        String label = slugOrLabel.strip().toLowerCase().replace('-', '_');
+        return responses(
+                blogs.findTopicFeed(topicSlug(label), null, null, Limit.of(pageSize)), viewer);
+    }
+
     private String topicSlug(String topic) {
         if (!TopicPrediction.LABELS.contains(topic))
             throw invalid("topic", "Unknown topic");
@@ -426,6 +458,28 @@ public class BlogService {
                                 .toList();
         Map<UUID, ModerationService.CaseBrief> cases =
                 moderation.latestCasesForBlogs(authorHiddenIds);
+        Map<UUID, List<BlogResponse.TopicTag>> topicsByBlog = new HashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> topicRows =
+                em.createNativeQuery(
+                                """
+                                SELECT bc.blog_id, c.slug, c.name
+                                FROM blog_categories bc
+                                JOIN blogs b ON b.id = bc.blog_id AND b.category_mode = bc.category_source
+                                JOIN categories c ON c.id = bc.category_id
+                                WHERE b.id IN (:ids)
+                                ORDER BY c.name, c.slug
+                                """)
+                        .setParameter("ids", ids)
+                        .getResultList();
+        for (Object[] row : topicRows) {
+            UUID blogId = (UUID) row[0];
+            String slug = (String) row[1];
+            String name = (String) row[2];
+            topicsByBlog
+                    .computeIfAbsent(blogId, ignored -> new ArrayList<>())
+                    .add(new BlogResponse.TopicTag(slug, name));
+        }
         return rows.stream()
                 .filter(blog -> authors.containsKey(blog.getAuthorId()))
                 .map(
@@ -461,7 +515,9 @@ public class BlogService {
                                     isOwner && isHidden ? blog.getModerationReason() : null,
                                     c == null ? null : c.caseId(),
                                     c == null ? null : c.status(),
-                                    c == null ? null : c.reviewNote());
+                                    c == null ? null : c.reviewNote(),
+                                    topicsByBlog.getOrDefault(blog.getId(), List.of()),
+                                    blog.getCategoryMode());
                         })
                 .toList();
     }

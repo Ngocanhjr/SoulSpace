@@ -27,6 +27,7 @@ import Edit from "../../Components/EditProfile/Edit";
 import EditAvt from "../../Components/EditAvatar/EditAvt";
 import CommentPopup from "../../Components/Comment/CommentPopup";
 import ModerationNotice from "../../Components/ModerationNotice";
+import { TopicTags } from "../../Components/TopicTags";
 import { PostSkeleton, ProfileSkeleton } from "../../Components/Skeleton";
 import { useLikes } from "../../config/useLikes";
 import { toggleShare } from "../../config/shares";
@@ -857,6 +858,7 @@ export default function UserPage() {
                   </div>
                 )}
               </Link>
+              <TopicTags topics={post.topics} />
               <div className={postStyle["status-bar"]}>
                 <button
                   type="button"

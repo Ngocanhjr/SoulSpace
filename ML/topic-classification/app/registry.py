@@ -20,6 +20,29 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+PYTORCH_VOCAB_MODELS = {"bilstm_2layer", "textcnn_1d"}
+SKLEARN_MODELS = {"tfidf_logreg"}
+
+
+def check_sklearn(folder, manifest):
+    require_file(folder / "model.joblib")
+    if manifest["output"] != "probabilities":
+        raise ValueError("Model scikit-learn trả probabilities")
+
+
+def check_pytorch_vocab(folder, manifest):
+    require_file(folder / "model.pt")
+    vocab = read_json(folder / "vocab.json")
+    if not isinstance(vocab, dict) or len(vocab) < 2:
+        raise ValueError("vocab.json không hợp lệ")
+    meta = read_json(folder / "metadata.json")
+    arch = meta.get("architecture")
+    if not isinstance(arch, dict) or "embed_dim" not in arch:
+        raise ValueError("metadata.json thiếu thông tin architecture")
+    if manifest["output"] != "logits":
+        raise ValueError("Model PyTorch trả logits")
+
+
 def check_transformer(folder, manifest):
     if type(manifest.get("useFast")) is not bool:
         raise ValueError("Thiếu useFast của tokenizer lúc train")
@@ -100,6 +123,12 @@ def inspect(root, item):
             require_file(folder / "tokenizer.json")
             require_file(folder / "model.onnx")
             tokenizer = "tokenizer.json"
+        elif item["id"] in PYTORCH_VOCAB_MODELS:
+            check_pytorch_vocab(folder, m)
+            tokenizer = "vocab.json"
+        elif item["id"] in SKLEARN_MODELS:
+            check_sklearn(folder, m)
+            tokenizer = "TfidfVectorizer"
         else:
             check_transformer(folder, m)
             tokenizer = "AutoTokenizer"

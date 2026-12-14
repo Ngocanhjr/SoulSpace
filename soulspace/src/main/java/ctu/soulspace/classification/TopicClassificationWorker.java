@@ -25,13 +25,15 @@ public class TopicClassificationWorker {
     }
 
     // Keep long ML calls off the scheduler used by embedding and media cleanup.
-    @Scheduled(fixedDelayString = "${topic.worker.delay-ms:2000}")
+    @Scheduled(fixedDelayString = "${topic.worker.delay-ms:1500}")
     public void poll() {
         if (!running.compareAndSet(false, true)) return;
         Thread.startVirtualThread(
                 () -> {
                     try {
-                        runNext();
+                        while (runOne()) {
+                            // Drain consecutive queued posts immediately for real-time updates.
+                        }
                     } catch (RuntimeException error) {
                         log.warn("Topic queue poll failed ({})", error.getClass().getSimpleName());
                     } finally {
@@ -41,22 +43,26 @@ public class TopicClassificationWorker {
     }
 
     void runNext() {
-        jobs.claim()
-                .ifPresent(
-                        job -> {
-                            try {
-                                jobs.finish(job, models.predict(job.content()));
-                            } catch (RuntimeException error) {
-                                boolean unavailable =
-                                        error instanceof AppException app
-                                                && app.getErrorCode()
-                                                        == ErrorCode.SERVICE_UNAVAILABLE;
-                                jobs.fail(job, unavailable);
-                                log.warn(
-                                        "Topic classification job {} deferred ({})",
-                                        job.blogId(),
-                                        error.getClass().getSimpleName());
-                            }
-                        });
+        runOne();
+    }
+
+    private boolean runOne() {
+        var claimed = jobs.claim();
+        if (claimed.isEmpty()) return false;
+        var job = claimed.get();
+        try {
+            jobs.finish(job, models.predict(job.content()));
+            return true;
+        } catch (RuntimeException error) {
+            boolean unavailable =
+                    error instanceof AppException app
+                            && app.getErrorCode() == ErrorCode.SERVICE_UNAVAILABLE;
+            jobs.fail(job, unavailable);
+            log.warn(
+                    "Topic classification job {} deferred ({})",
+                    job.blogId(),
+                    error.getClass().getSimpleName());
+            return false;
+        }
     }
 }

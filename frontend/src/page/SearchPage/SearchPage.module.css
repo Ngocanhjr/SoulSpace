@@ -26,7 +26,108 @@
   top: 47px;
   z-index: 5;
   background: #fff;
-  padding-bottom: 18px;
+  padding-bottom: 14px;
+}
+
+.topicBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.topicChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 130ms ease, box-shadow 130ms ease, filter 130ms ease;
+}
+
+.topicChip:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.97);
+}
+
+.topicChipActive {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.topicCount {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.moreTopicsBtn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px dashed #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.moreTopicsBtn:hover {
+  border-color: #64748b;
+  color: #111827;
+}
+
+.matchedTopicsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.topicBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.clearTopicBtn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.clearTopicBtn:hover {
+  background: #f3f4f6;
+}
+
+.resultTopics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.resultTopicPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .searchInputWrapper {

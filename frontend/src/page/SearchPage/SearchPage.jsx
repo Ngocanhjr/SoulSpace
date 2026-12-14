@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { api, buildApiUrl } from "../../config/api";
 import { Search, X } from "lucide-react";
@@ -11,6 +11,14 @@ import {
   readSearchHistory,
   writeSearchHistory,
 } from "../../config/searchHistory.js";
+import {
+  TOPICS,
+  matchTopicsByQuery,
+  normalizeSlug,
+  topicBySlug,
+  topicDisplayName,
+  topicTagStyle,
+} from "../../config/topics";
 
 const PEOPLE_SUGGESTION_LIMIT = 4;
 const POST_SUGGESTION_LIMIT = 8;
@@ -40,6 +48,15 @@ async function searchPosts(query, limit, signal) {
   return data;
 }
 
+async function fetchTopicPosts(slug, limit, signal) {
+  const { data } = await api.get(`/api/v1/topics/${encodeURIComponent(slug)}/posts`, {
+    params: { limit },
+    signal,
+  });
+  if (!Array.isArray(data)) throw new Error("Invalid topic posts response");
+  return data;
+}
+
 function postSearchError(error) {
   const status = error.response?.status;
   return status === 401 ? "Bạn cần đăng nhập để tìm bài viết." :
@@ -50,6 +67,15 @@ function postSearchError(error) {
 
 export default function SearchPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [topicCatalog, setTopicCatalog] = useState(TOPICS);
+  const [showAllTopics, setShowAllTopics] = useState(false);
+  const [selectedTopicSlug, setSelectedTopicSlug] = useState(() =>
+    normalizeSlug(searchParams.get("topic") || "")
+  );
+  const [topicPosts, setTopicPosts] = useState([]);
+  const [topicLoading, setTopicLoading] = useState(false);
+  const [topicError, setTopicError] = useState("");
   const [suggestions, setSuggestions] = useState({ query: "", users: [], error: "" });
   const [searchedPeopleResults, setSearchedPeopleResults] = useState([]);
   const [peopleSearching, setPeopleSearching] = useState(false);
@@ -136,6 +162,90 @@ export default function SearchPage() {
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
+  // Load live topic list with post counts for suggested topic chips.
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .get("/api/v1/topics", { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted || !Array.isArray(data) || data.length === 0) return;
+        setTopicCatalog(
+          data.map((item) => {
+            const preset = topicBySlug(item.slug);
+            return {
+              ...(preset || {}),
+              slug: item.slug,
+              label: item.label || item.slug.replace(/-/g, "_"),
+              name: preset?.name || item.name,
+              viName: preset?.viName || item.name,
+              posts: typeof item.posts === "number" ? item.posts : 0,
+            };
+          })
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  // Sync ?topic=<slug> URL parameter into selectedTopicSlug.
+  useEffect(() => {
+    const paramSlug = normalizeSlug(searchParams.get("topic") || "");
+    setSelectedTopicSlug(paramSlug);
+  }, [searchParams]);
+
+  // Fetch posts whenever a topic chip is active.
+  useEffect(() => {
+    if (!selectedTopicSlug) {
+      setTopicPosts([]);
+      setTopicLoading(false);
+      setTopicError("");
+      return;
+    }
+    const controller = new AbortController();
+    setTopicLoading(true);
+    setTopicError("");
+    fetchTopicPosts(selectedTopicSlug, POST_RESULT_LIMIT, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) setTopicPosts(rows);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted && !axios.isCancel(error)) {
+          setTopicError("Unable to load posts for this topic right now.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTopicLoading(false);
+      });
+    return () => controller.abort();
+  }, [selectedTopicSlug]);
+
+  const matchedTopics = useMemo(
+    () => matchTopicsByQuery(query, topicCatalog),
+    [query, topicCatalog]
+  );
+  const selectedTopic = useMemo(
+    () => topicCatalog.find((t) => t.slug === selectedTopicSlug) || topicBySlug(selectedTopicSlug),
+    [topicCatalog, selectedTopicSlug]
+  );
+  const visibleTopicChips = showAllTopics ? topicCatalog : topicCatalog.slice(0, 8);
+
+  const selectTopic = (slug) => {
+    const clean = normalizeSlug(slug);
+    const next = clean === selectedTopicSlug ? "" : clean;
+    setSelectedTopicSlug(next);
+    setIsInputFocused(false);
+    if (next) {
+      setQuery("");
+      setSubmittedQuery("");
+      setPosts([]);
+      setSearchedPeopleResults([]);
+      setSearchError("");
+      setSearchParams({ topic: next }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
   const peopleSuggestions = suggestions.query === normalizedQuery
     ? suggestions.users.slice(0, PEOPLE_SUGGESTION_LIMIT)
     : [];
@@ -149,12 +259,14 @@ export default function SearchPage() {
   const showSuggestions =
     !!normalizedQuery &&
     isInputFocused &&
-    (peopleSuggestions.length > 0 || !!suggestionError || suggestedPosts.length > 0 ||
-      !!postSuggestionError || postSuggestionsLoading);
+    (matchedTopics.length > 0 || peopleSuggestions.length > 0 || !!suggestionError ||
+      suggestedPosts.length > 0 || !!postSuggestionError || postSuggestionsLoading);
 
   const runSearch = async (rawQuery) => {
     const safeQuery = rawQuery.trim();
     activeRequest.current?.abort();
+    setSelectedTopicSlug("");
+    if (searchParams.get("topic")) setSearchParams({}, { replace: true });
     setSearchedPeopleResults([]);
     setPeopleError("");
     setPeopleSearching(false);
@@ -184,15 +296,35 @@ export default function SearchPage() {
         if (activeRequest.current === request) setPeopleSearching(false);
       });
     setSearching(true);
+    const topicHits = matchTopicsByQuery(safeQuery, topicCatalog);
+    const primaryTopic = topicHits[0] || null;
     try {
-      const results = await searchPosts(safeQuery, POST_RESULT_LIMIT, request.signal);
+      const [topicRes, semanticRes] = await Promise.allSettled([
+        primaryTopic
+          ? fetchTopicPosts(primaryTopic.slug, POST_RESULT_LIMIT, request.signal)
+          : Promise.resolve([]),
+        searchPosts(safeQuery, POST_RESULT_LIMIT, request.signal),
+      ]);
       if (request.signal.aborted) return;
-      setPosts(results);
-    } catch (error) {
-      if (request.signal.aborted) return;
-      const status = error.response?.status;
-      setNeedsLogin(status === 401);
-      setSearchError(postSearchError(error));
+
+      const byTopic = topicRes.status === "fulfilled" ? topicRes.value : [];
+      const bySemantic = semanticRes.status === "fulfilled" ? semanticRes.value : [];
+      const merged = [];
+      const seen = new Set();
+      for (const item of [...byTopic, ...bySemantic]) {
+        if (item?.id && !seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      }
+      setPosts(merged);
+
+      if (merged.length === 0 && semanticRes.status === "rejected") {
+        const error = semanticRes.reason;
+        const status = error?.response?.status;
+        setNeedsLogin(status === 401);
+        setSearchError(postSearchError(error));
+      }
     } finally {
       if (activeRequest.current === request) setSearching(false);
     }
@@ -217,6 +349,8 @@ export default function SearchPage() {
     setNeedsLogin(false);
     setQuery("");
     setSubmittedQuery("");
+    setSelectedTopicSlug("");
+    if (searchParams.get("topic")) setSearchParams({}, { replace: true });
     setIsInputFocused(false);
   };
 
@@ -242,10 +376,16 @@ export default function SearchPage() {
           <input
             type="text"
             value={query}
-            placeholder="Tìm kiếm"
+            placeholder="Search posts, people, or topics (e.g. Food, Study, Travel...)"
             maxLength={2000}
             className={style.searchInput}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              if (selectedTopicSlug && event.target.value.trim()) {
+                setSelectedTopicSlug("");
+                setSearchParams({}, { replace: true });
+              }
+            }}
             onFocus={() => setIsInputFocused(true)}
           />
           {query && (
@@ -259,11 +399,67 @@ export default function SearchPage() {
             </button>
           )}
         </div>
+
+        {/* Suggested topic chips right below search bar */}
+        <div className={style.topicBar} aria-label="Suggested topics">
+          {visibleTopicChips.map((topic) => {
+            const active = selectedTopicSlug === topic.slug;
+            return (
+              <button
+                key={topic.slug}
+                type="button"
+                className={`${style.topicChip} ${active ? style.topicChipActive : ""}`}
+                style={topicTagStyle(topic.slug)}
+                aria-pressed={active}
+                onClick={() => selectTopic(topic.slug)}
+              >
+                <span>#{topicDisplayName(topic.slug, topic.name)}</span>
+                {typeof topic.posts === "number" && topic.posts > 0 && (
+                  <small className={style.topicCount}>{topic.posts}</small>
+                )}
+              </button>
+            );
+          })}
+          {topicCatalog.length > 8 && (
+            <button
+              type="button"
+              className={style.moreTopicsBtn}
+              onClick={() => setShowAllTopics((prev) => !prev)}
+            >
+              {showAllTopics ? "Show less" : `Show all (${topicCatalog.length})`}
+            </button>
+          )}
+        </div>
       </form>
 
       <div className={style.body}>
         {showSuggestions && (
           <div className={style.suggestionsPanel}>
+            {matchedTopics.length > 0 && (
+              <SearchSection
+                title="Topics"
+                count={matchedTopics.length}
+                emptyMessage=""
+              >
+                <div className={style.matchedTopicsRow}>
+                  {matchedTopics.map((topic) => (
+                    <button
+                      key={topic.slug}
+                      type="button"
+                      className={style.topicChip}
+                      style={topicTagStyle(topic.slug)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => selectTopic(topic.slug)}
+                    >
+                      <span>#{topicDisplayName(topic.slug, topic.name)}</span>
+                      {typeof topic.posts === "number" && topic.posts > 0 && (
+                        <small className={style.topicCount}>{topic.posts} posts</small>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </SearchSection>
+            )}
             <SearchSection
               title="People"
               count={peopleSuggestions.length}
@@ -302,7 +498,41 @@ export default function SearchPage() {
           </div>
         )}
 
-        {(!normalizedQuery || !submittedQuery) ? (
+        {selectedTopicSlug ? (
+          <div className={style.resultsPanel}>
+            <div className={style.topicBanner}>
+              <div>
+                Showing posts in{" "}
+                <span
+                  className={style.topicChip}
+                  style={topicTagStyle(selectedTopicSlug)}
+                >
+                  #{topicDisplayName(selectedTopicSlug, selectedTopic?.name)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={style.clearTopicBtn}
+                onClick={() => selectTopic("")}
+              >
+                Clear filter
+              </button>
+            </div>
+            {topicError && <p role="alert">{topicError}</p>}
+            {!topicError && (
+              <SearchSection
+                title={`${topicDisplayName(selectedTopicSlug, selectedTopic?.name)} posts`}
+                count={topicPosts.length}
+                loading={topicLoading}
+                emptyMessage="No public posts found in this topic yet."
+              >
+                {topicPosts.map((post) => (
+                  <PostResult key={post.id} post={post} onOpen={handleOpenPost} />
+                ))}
+              </SearchSection>
+            )}
+          </div>
+        ) : (!normalizedQuery || !submittedQuery) ? (
           !normalizedQuery && searchHistory.length > 0 ? (
             <section className={style.historyPanel}>
               <div className={style.historyHeader}>
@@ -362,6 +592,31 @@ export default function SearchPage() {
             <div className={style.resultSummary}>
               Results for <strong>"{submittedQuery}"</strong>
             </div>
+
+            {matchedTopics.length > 0 && (
+              <SearchSection
+                title="Topics"
+                count={matchedTopics.length}
+                emptyMessage=""
+              >
+                <div className={style.matchedTopicsRow}>
+                  {matchedTopics.map((topic) => (
+                    <button
+                      key={topic.slug}
+                      type="button"
+                      className={style.topicChip}
+                      style={topicTagStyle(topic.slug)}
+                      onClick={() => selectTopic(topic.slug)}
+                    >
+                      <span>#{topicDisplayName(topic.slug, topic.name)}</span>
+                      {typeof topic.posts === "number" && topic.posts > 0 && (
+                        <small className={style.topicCount}>{topic.posts} posts</small>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </SearchSection>
+            )}
 
             <SearchSection
               title="People"
@@ -426,6 +681,19 @@ function PostResult({ post, onOpen }) {
       <div className={style.resultTextGroup}>
         <strong>{post.username ? `@${post.username}` : "Unknown user"}</strong>
         <span>{getPostPreview(post.content)}</span>
+        {Array.isArray(post.topics) && post.topics.length > 0 && (
+          <div className={style.resultTopics}>
+            {post.topics.map((topic) => (
+              <span
+                key={topic.slug}
+                className={style.resultTopicPill}
+                style={topicTagStyle(topic.slug)}
+              >
+                #{topicDisplayName(topic.slug, topic.name)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </button>
   );

@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
@@ -27,8 +28,17 @@ class Prediction(BaseModel):
         return value
 
 
-def create_app(manager):
-    api = FastAPI(title="SoulSpace Topic Classification")
+def create_app(manager, default_model=None):
+    @asynccontextmanager
+    async def lifespan(_app):
+        if default_model:
+            try:
+                manager.activate(default_model)
+            except ModelError:
+                pass
+        yield
+
+    api = FastAPI(title="SoulSpace Topic Classification", lifespan=lifespan)
 
     @api.exception_handler(ModelError)
     async def on_error(request, exc):
@@ -53,4 +63,12 @@ def create_app(manager):
     return api
 
 
-app = create_app(Manager(Path(os.environ.get("TOPIC_MODELS_DIR", MODULE / "models"))))
+_default_model = (
+    os.environ.get("TOPIC_DEFAULT_MODEL", "phobert_base_v2").strip()
+    if os.environ.get("TOPIC_AUTO_ACTIVATE", "1") != "0"
+    else None
+)
+app = create_app(
+    Manager(Path(os.environ.get("TOPIC_MODELS_DIR", MODULE / "models"))),
+    default_model=_default_model or None,
+)

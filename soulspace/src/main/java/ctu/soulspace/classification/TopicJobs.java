@@ -31,8 +31,17 @@ public class TopicJobs {
         return result;
     }
 
+    public record RequeueResult(int queued, int restored) {}
+
+    private record ActiveModelConfig(String modelId, String modelVersion, double threshold) {}
+
     @Transactional
     public int requeue(String scope, UUID blogId) {
+        return requeueWithStats(scope, blogId).queued();
+    }
+
+    @Transactional
+    public RequeueResult requeueWithStats(String scope, UUID blogId) {
         String filter =
                 switch (scope) {
                     case "ALL" -> "";
@@ -55,22 +64,156 @@ public class TopicJobs {
         // Provisioning limits ordinary queries to 5 s. Explicit admin bulk operations
         // may scan the full corpus, even before the first model has been installed.
         if (blogId == null) db.execute("SET LOCAL statement_timeout = '2min'");
+        if ("ALL".equals(scope)) {
+            var active =
+                    db.query(
+                            """
+                            SELECT model_id,model_version,threshold
+                            FROM topic_model_config
+                            WHERE singleton AND model_id IS NOT NULL
+                            """,
+                            (rs, i) ->
+                                    new ActiveModelConfig(
+                                            rs.getString("model_id"),
+                                            rs.getString("model_version"),
+                                            rs.getDouble("threshold")));
+            if (!active.isEmpty()) {
+                return requeueAllWithCache(active.getFirst());
+            }
+        }
         // Lock in blog -> job order, also for edits racing with a bulk request.
-        return db.update(
-                """
-                INSERT INTO topic_classification_jobs AS j (blog_id,content_hash)
-                SELECT b.id,sha256(convert_to(b.content,'UTF8')) FROM blogs b
-                WHERE b.category_mode='AUTO' AND b.content ~ '[^[:space:]]'
-                """
-                        + filter
-                        + """
+        int queued =
+                db.update(
+                        """
+                        INSERT INTO topic_classification_jobs AS j (blog_id,content_hash)
+                        SELECT b.id,sha256(convert_to(b.content,'UTF8')) FROM blogs b
+                        WHERE b.category_mode='AUTO' AND b.content ~ '[^[:space:]]'
+                        """
+                                + filter
+                                + """
 
-                        ORDER BY b.id FOR NO KEY UPDATE OF b
-                        ON CONFLICT (blog_id) DO UPDATE SET status='PENDING', generation=j.generation+1,
-                            content_hash=excluded.content_hash, attempts=0, failures=0, available_at=now(),
-                            lease_until=NULL, last_error=NULL
+                                ORDER BY b.id FOR NO KEY UPDATE OF b
+                                ON CONFLICT (blog_id) DO UPDATE SET status='PENDING', generation=j.generation+1,
+                                    content_hash=excluded.content_hash, attempts=0, failures=0, available_at=now(),
+                                    lease_until=NULL, last_error=NULL
+                                """,
+                        blogId == null ? new Object[0] : new Object[] {blogId});
+        return new RequeueResult(queued, 0);
+    }
+
+    private RequeueResult requeueAllWithCache(ActiveModelConfig active) {
+        // Lock eligible blogs first in deterministic order (blogs -> jobs/categories)
+        // so concurrent edits or worker completions cannot interleave with cache restore.
+        db.query(
+                """
+                SELECT 1 FROM blogs
+                WHERE category_mode='AUTO' AND content ~ '[^[:space:]]'
+                ORDER BY id FOR NO KEY UPDATE
+                """,
+                rs -> {});
+        int restored =
+                db.update(
+                        """
+                        INSERT INTO topic_classification_jobs AS j (
+                            blog_id,content_hash,status,model_id,model_version,classified_at
+                        )
+                        SELECT b.id,c.content_hash,'COMPLETED',c.model_id,c.model_version,c.classified_at
+                        FROM blogs b
+                        JOIN topic_prediction_cache c
+                          ON c.blog_id=b.id
+                         AND c.model_id=?
+                         AND c.model_version=?
+                         AND c.threshold=?
+                         AND c.content_hash=sha256(convert_to(b.content,'UTF8'))
+                        WHERE b.category_mode='AUTO'
+                          AND b.content ~ '[^[:space:]]'
+                        ORDER BY b.id
+                        ON CONFLICT (blog_id) DO UPDATE SET
+                            status='COMPLETED',
+                            generation=j.generation+1,
+                            content_hash=excluded.content_hash,
+                            attempts=0,
+                            failures=0,
+                            available_at=now(),
+                            lease_until=NULL,
+                            last_error=NULL,
+                            model_id=excluded.model_id,
+                            model_version=excluded.model_version,
+                            classified_at=excluded.classified_at
                         """,
-                blogId == null ? new Object[0] : new Object[] {blogId});
+                        active.modelId(),
+                        active.modelVersion(),
+                        active.threshold());
+        if (restored > 0) {
+            db.update(
+                    """
+                    DELETE FROM blog_categories bc
+                    USING blogs b
+                    JOIN topic_prediction_cache c
+                      ON c.blog_id=b.id
+                     AND c.model_id=?
+                     AND c.model_version=?
+                     AND c.threshold=?
+                     AND c.content_hash=sha256(convert_to(b.content,'UTF8'))
+                    WHERE bc.blog_id=b.id
+                      AND bc.category_source='AUTO'
+                      AND b.category_mode='AUTO'
+                      AND b.content ~ '[^[:space:]]'
+                    """,
+                    active.modelId(),
+                    active.modelVersion(),
+                    active.threshold());
+            db.update(
+                    """
+                    INSERT INTO blog_categories (blog_id,category_id,category_source,confidence)
+                    SELECT b.id,cat.id,'AUTO',(item->>'confidence')::double precision
+                    FROM blogs b
+                    JOIN topic_prediction_cache c
+                      ON c.blog_id=b.id
+                     AND c.model_id=?
+                     AND c.model_version=?
+                     AND c.threshold=?
+                     AND c.content_hash=sha256(convert_to(b.content,'UTF8'))
+                    CROSS JOIN LATERAL jsonb_array_elements(c.labels) AS item
+                    JOIN categories cat ON cat.slug=item->>'slug'
+                    WHERE b.category_mode='AUTO'
+                      AND b.content ~ '[^[:space:]]'
+                    """,
+                    active.modelId(),
+                    active.modelVersion(),
+                    active.threshold());
+        }
+        int queued =
+                db.update(
+                        """
+                        INSERT INTO topic_classification_jobs AS j (blog_id,content_hash)
+                        SELECT b.id,sha256(convert_to(b.content,'UTF8'))
+                        FROM blogs b
+                        WHERE b.category_mode='AUTO'
+                          AND b.content ~ '[^[:space:]]'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM topic_prediction_cache c
+                              WHERE c.blog_id=b.id
+                                AND c.model_id=?
+                                AND c.model_version=?
+                                AND c.threshold=?
+                                AND c.content_hash=sha256(convert_to(b.content,'UTF8'))
+                          )
+                        ORDER BY b.id
+                        ON CONFLICT (blog_id) DO UPDATE SET
+                            status='PENDING',
+                            generation=j.generation+1,
+                            content_hash=excluded.content_hash,
+                            attempts=0,
+                            failures=0,
+                            available_at=now(),
+                            lease_until=NULL,
+                            last_error=NULL
+                        """,
+                        active.modelId(),
+                        active.modelVersion(),
+                        active.threshold());
+        return new RequeueResult(queued, restored);
     }
 
     Optional<Job> claim() {
@@ -142,6 +285,43 @@ public class TopicJobs {
                             result.probabilities().get(label),
                             label.replace('_', '-'));
             if (inserted != 1) throw new IllegalStateException("Topic category missing");
+        }
+        if (result.threshold() != null) {
+            db.update(
+                    """
+                    INSERT INTO topic_prediction_cache (
+                        blog_id,model_id,model_version,content_hash,threshold,labels,classified_at
+                    )
+                    SELECT
+                        b.id,
+                        ?,
+                        ?,
+                        sha256(convert_to(b.content,'UTF8')),
+                        ?,
+                        coalesce(
+                            (SELECT jsonb_agg(
+                                        jsonb_build_object('slug',cat.slug,'confidence',bc.confidence)
+                                        ORDER BY cat.slug
+                                    )
+                             FROM blog_categories bc
+                             JOIN categories cat ON cat.id=bc.category_id
+                             WHERE bc.blog_id=b.id AND bc.category_source='AUTO'),
+                            '[]'::jsonb
+                        ),
+                        j.classified_at
+                    FROM blogs b
+                    JOIN topic_classification_jobs j ON j.blog_id=b.id
+                    WHERE b.id=?
+                    ON CONFLICT (blog_id,model_id,model_version) DO UPDATE SET
+                        content_hash=excluded.content_hash,
+                        threshold=excluded.threshold,
+                        labels=excluded.labels,
+                        classified_at=excluded.classified_at
+                    """,
+                    result.modelId(),
+                    result.modelVersion(),
+                    result.threshold(),
+                    job.blogId());
         }
     }
 

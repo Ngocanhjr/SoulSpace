@@ -14,6 +14,7 @@ import style from "./PostDetailPage.module.css";
 import { DEFAULT_AVATAR_URL } from "../../config/assets";
 import Timestamp from "../../Components/Timestamp";
 import { PostSkeleton } from "../../Components/Skeleton";
+import { TopicTags, TopicFeedbackBar } from "../../Components/TopicTags";
 
 export default function PostDetailPage() {
   const { postId } = useParams();
@@ -207,6 +208,13 @@ export default function PostDetailPage() {
           />
 
           <div className={style.content}>{post.content}</div>
+
+          <TopicTags topics={post.topics} />
+          <TopicFeedbackBar
+            post={post}
+            currentUserId={currentUserId}
+            onUpdated={() => setLoadAttempt((attempt) => attempt + 1)}
+          />
 
           {Array.isArray(post.imageContentUrls) &&
             post.imageContentUrls.map((url, index) => (

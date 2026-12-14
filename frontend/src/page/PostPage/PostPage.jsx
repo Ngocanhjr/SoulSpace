@@ -13,7 +13,9 @@ import {
   SelectValue,
 } from "@/Components/ui/select";
 import { Button } from "@/Components/ui/button";
+import { Plus, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { validPostContent, validPostImages } from "../../config/postValidation";
+import { TOPICS, topicBySlug, topicTagStyle } from "../../config/topics";
 const UploadIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -42,6 +44,97 @@ export default function PostPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [isSubmit, setIsSubmit] = useState(false);
+
+  // Real-time AI topic suggestions & author feedback state
+  const [selectedSlugs, setSelectedSlugs] = useState([]);
+  const [suggestedSlugs, setSuggestedSlugs] = useState([]);
+  const [suggestedScores, setSuggestedScores] = useState({});
+  const [suggestedMeta, setSuggestedMeta] = useState(null); // { modelId, modelVersion }
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [userEditedTopics, setUserEditedTopics] = useState(false);
+  const [suggestionRating, setSuggestionRating] = useState(""); // "" | "UP" | "DOWN"
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const userEditedRef = useRef(false);
+  useEffect(() => {
+    userEditedRef.current = userEditedTopics;
+  }, [userEditedTopics]);
+
+  useEffect(() => {
+    const trimmed = body.trim();
+    if (trimmed.length < 8) {
+      setSuggestLoading(false);
+      if (!userEditedRef.current) {
+        setSelectedSlugs([]);
+      }
+      setSuggestedSlugs([]);
+      setSuggestedScores({});
+      setSuggestedMeta(null);
+      setSuggestionRating("");
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSuggestLoading(true);
+      try {
+        const { data } = await api.post(
+          "/api/v1/topics/suggest",
+          { text: trimmed },
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        const slugs = Array.isArray(data?.selected)
+          ? data.selected.map((item) => item.slug).filter(Boolean)
+          : [];
+        const scores = {};
+        if (Array.isArray(data?.selected)) {
+          for (const item of data.selected) {
+            if (item?.slug && typeof item.confidence === "number" && Number.isFinite(item.confidence)) {
+              scores[item.slug] = item.confidence;
+            }
+          }
+        }
+        setSuggestedSlugs(slugs);
+        setSuggestedScores(scores);
+        setSuggestedMeta(
+          data?.modelId && data?.modelVersion
+            ? { modelId: data.modelId, modelVersion: data.modelVersion }
+            : null,
+        );
+        if (!userEditedRef.current) {
+          setSelectedSlugs(slugs);
+          setSuggestionRating("");
+        }
+      } catch {
+        // Graceful fallback: never interrupt composing when ML service is offline.
+      } finally {
+        if (!controller.signal.aborted) setSuggestLoading(false);
+      }
+    }, 650);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [body]);
+
+  const removeTopic = (slug) => {
+    setUserEditedTopics(true);
+    setSelectedSlugs((prev) => prev.filter((item) => item !== slug));
+    if (suggestionRating === "UP") setSuggestionRating("");
+  };
+
+  const toggleTopic = (slug) => {
+    setUserEditedTopics(true);
+    setSelectedSlugs((prev) => {
+      if (prev.includes(slug)) return prev.filter((item) => item !== slug);
+      if (prev.length >= 5) {
+        toast.warning("You can select up to 5 topics per post.");
+        return prev;
+      }
+      return [...prev, slug];
+    });
+    if (suggestionRating === "UP") setSuggestionRating("");
+  };
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
     setPreviewUrls(urls);
@@ -91,6 +184,24 @@ export default function PostPage() {
       const formData = new FormData();
       formData.append("content", body);
       formData.append("published", publish ? "true" : "false");
+      if (selectedSlugs.length > 0 || userEditedTopics || suggestedMeta) {
+        formData.append("topics", selectedSlugs.join(","));
+        formData.append("topicMode", userEditedTopics ? "MANUAL" : "AUTO");
+      }
+      if (suggestedMeta) {
+        formData.append("suggestedTopics", suggestedSlugs.join(","));
+        const scorePairs = Object.entries(suggestedScores)
+          .map(([slug, score]) => `${slug}:${Number(score).toFixed(4)}`)
+          .join(",");
+        if (scorePairs) {
+          formData.append("suggestedConfidences", scorePairs);
+        }
+        formData.append("suggestedModelId", suggestedMeta.modelId);
+        formData.append("suggestedModelVersion", suggestedMeta.modelVersion);
+      }
+      if (suggestionRating) {
+        formData.append("suggestionRating", suggestionRating);
+      }
       files.forEach((file) => formData.append("files", file));
 
       const response = await api.post("/api/v1/blogs", formData, {
@@ -208,6 +319,105 @@ export default function PostPage() {
             </button>
           </div>
         ))}
+      </div>
+
+      {/* --- AI-suggested & editable topic tags above Publish/Post --- */}
+      <div className={style.topicTray}>
+        <div className={style.topicTrayRow}>
+          <div className={style.topicChips}>
+            {selectedSlugs.map((slug) => {
+              const info = topicBySlug(slug);
+              return (
+                <span
+                  key={slug}
+                  className={style.topicTag}
+                  style={topicTagStyle(slug)}
+                >
+                  #{info?.name ?? slug}
+                  <button
+                    type="button"
+                    className={style.topicRemove}
+                    aria-label={`Remove topic ${info?.name ?? slug}`}
+                    disabled={isSubmit}
+                    onClick={() => removeTopic(slug)}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              );
+            })}
+
+            <button
+              type="button"
+              className={style.addTopicBtn}
+              disabled={isSubmit}
+              onClick={() => setPickerOpen((open) => !open)}
+            >
+              <Plus size={13} />
+              {selectedSlugs.length > 0 ? "Add topic" : "Choose topics"}
+            </button>
+
+            {suggestLoading && (
+              <span className={style.suggestStatus}>
+                <Sparkles size={13} /> Suggesting topics…
+              </span>
+            )}
+          </div>
+
+          {!suggestLoading && suggestedMeta && (
+            <div className={style.suggestFeedback}>
+              <span className={style.suggestHint}>
+                <Sparkles size={12} /> AI suggestion:
+              </span>
+              <button
+                type="button"
+                className={`${style.rateBtn} ${suggestionRating === "UP" ? style.rateBtnGood : ""}`}
+                disabled={isSubmit}
+                title="AI topic suggestion is accurate"
+                onClick={() => {
+                  setSuggestionRating("UP");
+                  setPickerOpen(false);
+                }}
+              >
+                <ThumbsUp size={12} /> Accurate
+              </button>
+              <button
+                type="button"
+                className={`${style.rateBtn} ${suggestionRating === "DOWN" ? style.rateBtnBad : ""}`}
+                disabled={isSubmit}
+                title="Adjust suggested topics"
+                onClick={() => {
+                  setSuggestionRating("DOWN");
+                  setPickerOpen(true);
+                }}
+              >
+                <ThumbsDown size={12} /> Edit
+              </button>
+            </div>
+          )}
+        </div>
+
+        {pickerOpen && (
+          <div className={style.topicPicker} role="group" aria-label="All 15 topics">
+            {TOPICS.map((topic) => {
+              const active = selectedSlugs.includes(topic.slug);
+              return (
+                <button
+                  key={topic.slug}
+                  type="button"
+                  className={style.pickerOption}
+                  style={active ? topicTagStyle(topic.slug) : undefined}
+                  aria-pressed={active}
+                  disabled={isSubmit}
+                  onClick={() => toggleTopic(topic.slug)}
+                >
+                  {active ? "✓ " : "+ "}
+                  {topic.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* --- Tuỳ chọn & nút Post --- */}

@@ -237,4 +237,105 @@ class TopicJobsIntegrationTests {
                     assertThat(state(post)).isEqualTo("PENDING");
                 });
     }
+
+    @Test
+    void restoresCachedPredictionsWhenSwitchingBackAndQueuesOnlyNewOrEditedPosts() {
+        fixture(
+                () -> {
+                    db.update(
+                            "update topic_model_config set"
+                                + " model_id='phobert_base_v2',model_version='v1',threshold=.50,activated_at=now()");
+                    UUID labeled = post("hoc bai dai hoc", true);
+                    UUID empty = post("ok", true);
+                    UUID edited = post("noi dung ban dau", true);
+
+                    for (int i = 0; i < 3; i++) {
+                        var job = jobs.claim().orElseThrow();
+                        if (job.blogId().equals(labeled)) {
+                            jobs.finish(
+                                    job,
+                                    new TopicPrediction(
+                                            "phobert_base_v2",
+                                            "v1",
+                                            .50,
+                                            Map.of("hoc_tap", .91),
+                                            List.of("hoc_tap"),
+                                            1.0));
+                        } else if (job.blogId().equals(empty)) {
+                            jobs.finish(
+                                    job,
+                                    new TopicPrediction(
+                                            "phobert_base_v2",
+                                            "v1",
+                                            .50,
+                                            Map.of(),
+                                            List.of(),
+                                            1.0));
+                        } else {
+                            jobs.finish(
+                                    job,
+                                    new TopicPrediction(
+                                            "phobert_base_v2",
+                                            "v1",
+                                            .50,
+                                            Map.of("cuoc_song", .85),
+                                            List.of("cuoc_song"),
+                                            1.0));
+                        }
+                    }
+
+                    // Switch to model B: cold cache -> all 3 posts must be queued.
+                    db.update(
+                            "update topic_model_config set"
+                                + " model_id='bilstm_2layer',model_version='v1',threshold=.35,activated_at=now()");
+                    var toModelB = jobs.requeueWithStats("ALL", null);
+                    assertThat(toModelB.restored()).isZero();
+                    assertThat(toModelB.queued()).isEqualTo(3);
+                    for (int i = 0; i < 3; i++) {
+                        var job = jobs.claim().orElseThrow();
+                        jobs.finish(
+                                job,
+                                new TopicPrediction(
+                                        "bilstm_2layer",
+                                        "v1",
+                                        .35,
+                                        Map.of("cong_viec", .72),
+                                        List.of("cong_viec"),
+                                        1.0));
+                    }
+
+                    // While on B: one post is edited and one brand-new post is published.
+                    db.update("update blogs set content='noi dung da sua' where id=?", edited);
+                    UUID created = post("du lich da lat", true);
+
+                    // Switch back to model A: 2 unchanged posts restore from cache, 2 new/edited are queued.
+                    db.update(
+                            "update topic_model_config set"
+                                + " model_id='phobert_base_v2',model_version='v1',threshold=.50,activated_at=now()");
+                    var backToA = jobs.requeueWithStats("ALL", null);
+                    assertThat(backToA.restored()).isEqualTo(2);
+                    assertThat(backToA.queued()).isEqualTo(2);
+
+                    assertThat(state(labeled)).isEqualTo("COMPLETED");
+                    assertThat(state(empty)).isEqualTo("COMPLETED");
+                    assertThat(state(edited)).isEqualTo("PENDING");
+                    assertThat(state(created)).isEqualTo("PENDING");
+
+                    assertThat(
+                                    db.queryForMap(
+                                            "select c.slug, bc.confidence from blog_categories bc"
+                                                + " join categories c on c.id=bc.category_id"
+                                                + " where bc.blog_id=? and bc.category_source='AUTO'",
+                                            labeled))
+                            .containsEntry("slug", "hoc-tap")
+                            .containsEntry("confidence", .91);
+                    assertThat(
+                                    db.queryForObject(
+                                            "select count(*) from blog_categories"
+                                                + " where blog_id=? and category_source='AUTO'",
+                                            Integer.class,
+                                            empty))
+                            .isZero();
+                });
+    }
 }

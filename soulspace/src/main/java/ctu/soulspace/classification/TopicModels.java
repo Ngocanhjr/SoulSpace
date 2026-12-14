@@ -17,7 +17,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class TopicModels {
     static final Set<String> IDS =
-            Set.of("bilstm", "phobert_large", "visobert", "xlm_roberta");
+            Set.of(
+                    "phobert_base_v2",
+                    "bilstm_2layer",
+                    "textcnn_1d",
+                    "tfidf_logreg",
+                    "bilstm",
+                    "phobert_large",
+                    "visobert",
+                    "xlm_roberta");
     private static final String CONFIG =
             """
             SELECT model_id, model_version, threshold, activated_at

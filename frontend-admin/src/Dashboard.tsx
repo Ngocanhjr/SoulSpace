@@ -24,6 +24,10 @@ type DashboardData = {
 }
 
 const modelNames: Record<string, string> = {
+  phobert_base_v2: 'PhoBERT-base-v2',
+  bilstm_2layer: 'BiLSTM (2-layer)',
+  textcnn_1d: 'TextCNN-1D',
+  tfidf_logreg: 'TF-IDF + LogReg',
   bilstm: 'BiLSTM', phobert_large: 'PhoBERT-large',
   visobert: 'ViSoBERT', xlm_roberta: 'XLM-RoBERTa',
 }
@@ -114,25 +118,34 @@ export default function Dashboard({ name, goTopic, goModels }: { name: string; g
   const selected = data?.activeModel
   const modelName = active.data?.name ?? (selected ? modelNames[selected.id] ?? selected.id : 'Chưa kích hoạt')
   const modelNote = active.data ? `Phiên bản ${active.data.version}` : active.error ? 'Chưa xác nhận được trạng thái' : selected ? 'Đã chọn, chưa hoạt động' : ''
-  const period = (count: number) => `Trong kỳ ${formatNumber(count)}`
+  const rangeLabels: Record<string, string> = {
+    '1': 'hôm nay',
+    '7': '7 ngày gần nhất',
+    '30': '30 ngày gần nhất',
+    '90': '90 ngày gần nhất',
+    '365': '365 ngày gần nhất',
+  }
+  const rangeLabel = rangeLabels[days] ?? `${days} ngày gần nhất`
+  const allTime = (count: number) => `Toàn hệ thống: ${formatNumber(count)}`
+  const inRange = `Trong ${rangeLabel}`
   const kpis: [string, number | string, string, string?][] = data ? [
-    ['Tổng người dùng', data.totals.users, 'users', period(data.users)],
-    ['Tổng bài viết công khai', data.totals.posts, 'post', period(data.posts)],
-    ['Tổng bình luận trên bài công khai', data.totals.comments, 'comment', period(data.comments)],
-    ['Bài đã gán chủ đề', data.classified, 'check'],
-    ['Bài chưa gán chủ đề', data.unclassified, 'content'],
-    ['Tác vụ đang chờ', data.jobs.PENDING, 'clock'],
-    ['Tác vụ thất bại', data.jobs.FAILED, 'alert'],
+    ['Người dùng mới', data.users, 'users', allTime(data.totals.users)],
+    ['Bài viết công khai', data.posts, 'post', allTime(data.totals.posts)],
+    ['Bình luận công khai', data.comments, 'comment', allTime(data.totals.comments)],
+    ['Bài đã gán chủ đề', data.classified, 'check', inRange],
+    ['Bài chưa gán chủ đề', data.unclassified, 'content', inRange],
+    ['Tác vụ đang chờ', data.jobs.PENDING, 'clock', inRange],
+    ['Tác vụ thất bại', data.jobs.FAILED, 'alert', inRange],
     ['Mô hình phân loại', modelName, 'spark', modelNote],
   ] : []
   const topics = data?.topics.filter(topic => topic.id !== null) ?? []
   const maxPosts = Math.max(1, ...topics.map(topic => topic.posts))
 
   return <div className="page">
-    <div className="welcome"><div><h2>Xin chào, {name}</h2><p>Thống kê phân loại theo bài công khai được đăng trong kỳ.</p></div>
+    <div className="welcome"><div><h2>Xin chào, {name}</h2><p>Thống kê người dùng, bài viết và phân loại trong {rangeLabel}.</p></div>
       <Select aria-label="Khoảng thời gian" value={days} onChange={event => setDays(event.target.value)}>
         <option value="1">Hôm nay</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option>
-        <option value="90">90 ngày gần nhất</option>
+        <option value="90">90 ngày gần nhất</option><option value="365">365 ngày gần nhất</option>
       </Select>
     </div>
     <ResourceState {...resource} skeleton={<DashboardSkeleton />} label="Đang tải tổng quan" />

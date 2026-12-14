@@ -5,9 +5,11 @@ import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.exception.AppException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -152,6 +154,131 @@ public class AdminContent {
 
     public List<Topic> topics() {
         return topics("", Map.of());
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public LiveResults liveResults(int limit, String range) {
+        if (limit < 1 || limit > 100 || range == null) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED);
+        }
+        Instant since =
+                switch (range) {
+                    case "all" -> null;
+                    case "1h" -> Instant.now().minus(Duration.ofHours(1));
+                    case "today" ->
+                            LocalDate.now(REPORT_ZONE).atStartOfDay(REPORT_ZONE).toInstant();
+                    case "3d" ->
+                            LocalDate.now(REPORT_ZONE)
+                                    .minusDays(2)
+                                    .atStartOfDay(REPORT_ZONE)
+                                    .toInstant();
+                    case "7d" ->
+                            LocalDate.now(REPORT_ZONE)
+                                    .minusDays(6)
+                                    .atStartOfDay(REPORT_ZONE)
+                                    .toInstant();
+                    case "30d" ->
+                            LocalDate.now(REPORT_ZONE)
+                                    .minusDays(29)
+                                    .atStartOfDay(REPORT_ZONE)
+                                    .toInstant();
+                    case "90d" ->
+                            LocalDate.now(REPORT_ZONE)
+                                    .minusDays(89)
+                                    .atStartOfDay(REPORT_ZONE)
+                                    .toInstant();
+                    default -> throw new AppException(ErrorCode.VALIDATION_FAILED);
+                };
+        var activeRows =
+                db.query(
+                        """
+                        SELECT model_id,model_version,threshold,activated_at FROM topic_model_config
+                        WHERE singleton AND model_id IS NOT NULL
+                        """,
+                        (row, i) ->
+                                new ActiveModel(
+                                        row.getString("model_id"),
+                                        row.getString("model_version"),
+                                        row.getDouble("threshold"),
+                                        instant(row, "activated_at")));
+        ActiveModel activeModel = activeRows.isEmpty() ? null : activeRows.getFirst();
+        long totalPosts =
+                db.queryForObject(
+                        "SELECT count(*) FROM blogs WHERE published", Map.of(), Long.class);
+        long totalEligible =
+                db.queryForObject(
+                        """
+                        SELECT count(*) FROM blogs
+                        WHERE published AND category_mode='AUTO' AND content ~ '[^[:space:]]'
+                        """,
+                        Map.of(),
+                        Long.class);
+        long classifiedTotal =
+                db.queryForObject(
+                        "SELECT count(*) FROM blogs b WHERE b.published AND " + HAS_TOPICS,
+                        Map.of(),
+                        Long.class);
+        long classifiedByActiveModel =
+                activeModel == null
+                        ? 0L
+                        : db.queryForObject(
+                                """
+                                SELECT count(*) FROM topic_classification_jobs j
+                                JOIN blogs b ON b.id=j.blog_id
+                                WHERE b.published AND b.category_mode='AUTO'
+                                  AND j.status='COMPLETED'
+                                  AND j.model_id=:modelId
+                                  AND j.model_version=:modelVersion
+                                """,
+                                Map.of(
+                                        "modelId", activeModel.id(),
+                                        "modelVersion", activeModel.version()),
+                                Long.class);
+        Map<String, Long> jobCounts = new LinkedHashMap<>();
+        JOB_STATES.forEach(state -> jobCounts.put(state, 0L));
+        db.query(
+                """
+                SELECT j.status,count(*) AS jobs
+                FROM topic_classification_jobs j JOIN blogs b ON b.id=j.blog_id
+                WHERE b.published
+                GROUP BY j.status
+                """,
+                Map.of(),
+                row -> {
+                    jobCounts.put(row.getString("status"), row.getLong("jobs"));
+                });
+        String rangeFilter = since == null ? "" : " AND b.created_at >= :since ";
+        Map<String, Object> recentParams = new HashMap<>();
+        recentParams.put("limit", limit);
+        if (since != null) {
+            recentParams.put("since", since.atOffset(ZoneOffset.UTC));
+        }
+        long recentPostsTotal =
+                db.queryForObject(
+                        "SELECT count(*) " + PUBLIC_POSTS + rangeFilter, recentParams, Long.class);
+        var recent =
+                db.query(
+                        POST_FIELDS
+                                + PUBLIC_POSTS
+                                + rangeFilter
+                                + """
+                                 ORDER BY coalesce(j.classified_at, b.created_at) DESC,
+                                          b.created_at DESC, b.id DESC
+                                 LIMIT :limit
+                                """,
+                        recentParams,
+                        AdminContent::postRow);
+        return new LiveResults(
+                Instant.now(),
+                activeModel,
+                totalPosts,
+                totalEligible,
+                classifiedTotal,
+                classifiedByActiveModel,
+                jobCounts,
+                topics("", Map.of()),
+                recentPostsTotal,
+                withTopics(recent));
     }
 
     private List<Topic> topics(String period, Map<String, ?> parameters) {
@@ -453,6 +580,18 @@ public class AdminContent {
                     published);
         }
     }
+
+    public record LiveResults(
+            Instant fetchedAt,
+            ActiveModel activeModel,
+            long totalPosts,
+            long totalEligible,
+            long classifiedTotal,
+            long classifiedByActiveModel,
+            Map<String, Long> jobs,
+            List<Topic> topics,
+            long recentPostsTotal,
+            List<Post> recentPosts) {}
 
     public record Detail(Post post, List<Comment> comments, List<String> imageUrls) {}
 

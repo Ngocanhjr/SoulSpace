@@ -1,6 +1,10 @@
 [
-  {"id":"bilstm","name":"BiLSTM","architecture":"BiLSTM","path":"bilstm","threshold":0.35},
-  {"id":"phobert_large","name":"PhoBERT-large","architecture":"PhoBERT-large","path":"phobert_large","threshold":null},
-  {"id":"visobert","name":"ViSoBERT","architecture":"ViSoBERT","path":"visobert","threshold":0.40},
-  {"id":"xlm_roberta","name":"XLM-RoBERTa","architecture":"XLM-RoBERTa","path":"xlm_roberta","threshold":0.60}
+  {"id":"phobert_base_v2","name":"PhoBERT-base-v2","architecture":"PhoBERT-base-v2","path":"phobert_base_v2","threshold":0.50,"default":true},
+  {"id":"bilstm_2layer","name":"BiLSTM (2-layer)","architecture":"BiLSTM-2-layer","path":"bilstm_2layer","threshold":0.35,"default":false},
+  {"id":"textcnn_1d","name":"TextCNN-1D","architecture":"TextCNN-1D","path":"textcnn_1d","threshold":0.35,"default":false},
+  {"id":"tfidf_logreg","name":"TF-IDF + LogReg","architecture":"TF-IDF-LogReg","path":"tfidf_logreg","threshold":0.30,"default":false},
+  {"id":"bilstm","name":"BiLSTM","architecture":"BiLSTM","path":"bilstm","threshold":0.35,"default":false},
+  {"id":"phobert_large","name":"PhoBERT-large","architecture":"PhoBERT-large","path":"phobert_large","threshold":null,"default":false},
+  {"id":"visobert","name":"ViSoBERT","architecture":"ViSoBERT","path":"visobert","threshold":0.40,"default":false},
+  {"id":"xlm_roberta","name":"XLM-RoBERTa","architecture":"XLM-RoBERTa","path":"xlm_roberta","threshold":0.60,"default":false}
 ]

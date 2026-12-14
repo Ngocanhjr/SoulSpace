@@ -80,7 +80,15 @@ class TopicClientTests {
         var models = ml.models();
         assertThat(models)
                 .extracting(TopicModel::id)
-                .containsExactlyInAnyOrder("bilstm", "phobert_large", "visobert", "xlm_roberta");
+                .containsExactlyInAnyOrder(
+                        "phobert_base_v2",
+                        "bilstm_2layer",
+                        "textcnn_1d",
+                        "tfidf_logreg",
+                        "bilstm",
+                        "phobert_large",
+                        "visobert",
+                        "xlm_roberta");
         assertThat(models)
                 .allSatisfy(
                         model -> {

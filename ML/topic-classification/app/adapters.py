@@ -133,8 +133,137 @@ def load_transformer(folder, m):
     return forward
 
 
+def load_pytorch_vocab(folder, m):
+    import json
+    import numpy as np
+    import torch
+    import torch.nn as nn
+
+    vocab = json.loads((folder / "vocab.json").read_text(encoding="utf-8"))
+    meta = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    arch = meta["architecture"]
+    num_labels = len(m["labels"])
+    max_len = m["maxLength"]
+    model_id = m["modelId"]
+
+    if model_id == "bilstm_2layer":
+        class BiLSTMClassifier(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.embedding = nn.Embedding(len(vocab), arch["embed_dim"], padding_idx=0)
+                self.embed_drop = nn.Dropout(0.3)
+                nl = arch["num_layers"]
+                self.lstm = nn.LSTM(
+                    arch["embed_dim"], arch["hidden_size"], num_layers=nl, batch_first=True,
+                    bidirectional=True, dropout=min(arch["dropout"], 0.3) if nl > 1 else 0.0,
+                )
+                self.dropout = nn.Dropout(arch["dropout"])
+                self.fc = nn.Linear(arch["hidden_size"] * 4, num_labels)
+
+            def forward(self, input_ids, lengths):
+                x = self.embed_drop(self.embedding(input_ids))
+                packed = nn.utils.rnn.pack_padded_sequence(
+                    x, lengths.detach().cpu(), batch_first=True, enforce_sorted=False
+                )
+                packed_out, _ = self.lstm(packed)
+                out, _ = nn.utils.rnn.pad_packed_sequence(
+                    packed_out, batch_first=True, total_length=input_ids.size(1)
+                )
+                positions = torch.arange(out.size(1), device=out.device).unsqueeze(0)
+                valid = positions < lengths.unsqueeze(1)
+                mean_pool = (out * valid.unsqueeze(2)).sum(dim=1) / lengths.unsqueeze(1).clamp(min=1).to(out.dtype)
+                max_pool = out.masked_fill(~valid.unsqueeze(2), torch.finfo(out.dtype).min).amax(dim=1)
+                return self.fc(self.dropout(torch.cat([mean_pool, max_pool], dim=1)))
+
+        model = BiLSTMClassifier()
+        min_len = 1
+    elif model_id == "textcnn_1d":
+        kernel_sizes = list(arch["kernel_sizes"])
+
+        class TextCNN(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.kernel_sizes = kernel_sizes
+                self.embedding = nn.Embedding(len(vocab), arch["embed_dim"], padding_idx=0)
+                self.embed_drop = nn.Dropout(0.3)
+                self.convs = nn.ModuleList([
+                    nn.Sequential(
+                        nn.Conv1d(arch["embed_dim"], arch["num_filters"], kernel_size=k),
+                        nn.BatchNorm1d(arch["num_filters"]),
+                        nn.ReLU(),
+                    )
+                    for k in self.kernel_sizes
+                ])
+                self.dropout = nn.Dropout(arch["dropout"])
+                self.fc = nn.Linear(arch["num_filters"] * len(self.kernel_sizes), num_labels)
+
+            def forward(self, input_ids, lengths):
+                x = self.embed_drop(self.embedding(input_ids)).transpose(1, 2)
+                pooled = []
+                for conv, k in zip(self.convs, self.kernel_sizes):
+                    h = conv(x)
+                    out_lens = (lengths - k + 1).clamp(min=1)
+                    positions = torch.arange(h.size(2), device=h.device).unsqueeze(0)
+                    mask = positions >= out_lens.unsqueeze(1)
+                    h = h.masked_fill(mask.unsqueeze(1), torch.finfo(h.dtype).min)
+                    pooled.append(h.amax(dim=2))
+                return self.fc(self.dropout(torch.cat(pooled, dim=1)))
+
+        model = TextCNN()
+        min_len = max(kernel_sizes)
+    else:
+        raise ValueError(f"Không hỗ trợ model PyTorch: {model_id}")
+
+    state = torch.load(folder / "model.pt", map_location="cpu", weights_only=True)
+    model.load_state_dict(state)
+    model.eval()
+
+    def forward(text):
+        ids = [vocab.get(tok, 1) for tok in text.split()[:max_len]] or [1]
+        width = max(len(ids), min_len)
+        padded = np.zeros((1, width), dtype=np.int64)
+        padded[0, :len(ids)] = ids
+        with torch.inference_mode():
+            logits = model(torch.from_numpy(padded), torch.tensor([len(ids)], dtype=torch.long))
+        if tuple(logits.shape) != (1, 15):
+            raise ValueError("Cần đầu ra [1, 15]")
+        return logits[0].float().tolist()
+
+    return forward
+
+
+def load_sklearn(folder, m):
+    import joblib
+
+    bundle = joblib.load(folder / "model.joblib")
+    vectorizer = bundle["vectorizer"]
+    classifiers = bundle["classifiers"]
+    if len(classifiers) != 15:
+        raise ValueError("Model scikit-learn phải có đúng 15 bộ phân loại")
+
+    def forward(text):
+        features = vectorizer.transform([text])
+        probs = []
+        for clf in classifiers:
+            if clf is None:
+                probs.append(0.0)
+            else:
+                probs.append(float(clf.predict_proba(features)[0, 1]))
+        return probs
+
+    return forward
+
+
 def load(folder, manifest):
     preprocess = build_preprocessor(folder, manifest["preprocessing"])
-    build = load_bilstm if manifest["modelId"] == "bilstm" else load_transformer
+    mid = manifest["modelId"]
+    if mid == "bilstm":
+        build = load_bilstm
+    elif mid in ("bilstm_2layer", "textcnn_1d"):
+        build = load_pytorch_vocab
+    elif mid == "tfidf_logreg":
+        build = load_sklearn
+    else:
+        build = load_transformer
     predict = build(folder, manifest)
     return lambda text: predict(preprocess(text))

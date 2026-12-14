@@ -143,6 +143,8 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/v1/soulspaces",
+                                                "/api/v1/topics",
+                                                "/api/v1/topics/*/posts",
                                                 "/api/v1/blogs/*/blogs",
                                                 "/api/v1/blogs/*/comments",
                                                 "/api/v1/users/*/shared-blogs",

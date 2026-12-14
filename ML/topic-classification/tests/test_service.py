@@ -45,13 +45,19 @@ class TopicServiceTests(unittest.TestCase):
         return self.http.post("/predict/topics", json=dict(
             {"text": "Bài mới", "modelId": "bilstm", "modelVersion": "v1"}, **data))
 
+    def by_id(self, mid):
+        return next(m for m in self.manager.models() if m["id"] == mid)
+
     def test_clean_install(self):
         self.assertEqual(200, self.http.get("/health").status_code)
         models = self.http.get("/models").json()
-        self.assertEqual(["bilstm", "phobert_large", "visobert", "xlm_roberta"], [m["id"] for m in models])
+        self.assertEqual(
+            ["phobert_base_v2", "bilstm_2layer", "textcnn_1d", "tfidf_logreg", "bilstm", "phobert_large", "visobert", "xlm_roberta"],
+            [m["id"] for m in models],
+        )
         self.assertTrue(all(m["status"] == "NOT_INSTALLED" for m in models))
         self.assertTrue(all(m["artifactsReady"] is False for m in models))
-        self.assertIsNone(models[1]["threshold"])
+        self.assertIsNone(self.by_id("phobert_large")["threshold"])
         self.assertIsNone(self.http.get("/models/active").json())
         self.assertEqual(409, self.activate().status_code)
         self.assertEqual(409, self.predict().status_code)
@@ -60,23 +66,23 @@ class TopicServiceTests(unittest.TestCase):
     def test_incomplete_or_inconsistent_artifacts(self):
         folder = self.install()
         (folder / "tokenizer.json").unlink()
-        self.assertEqual("NOT_INSTALLED", self.manager.models()[0]["status"])
+        self.assertEqual("NOT_INSTALLED", self.by_id("bilstm")["status"])
         self.install(labels=[LABELS[0]] * 15)
-        self.assertEqual("ERROR", self.manager.models()[0]["status"])
-        self.assertFalse(self.manager.models()[0]["artifactsReady"])
+        self.assertEqual("ERROR", self.by_id("bilstm")["status"])
+        self.assertFalse(self.by_id("bilstm")["artifactsReady"])
         self.install(threshold=0.8)
-        self.assertEqual("ERROR", self.manager.models()[0]["status"])
+        self.assertEqual("ERROR", self.by_id("bilstm")["status"])
         self.install("phobert_large", threshold=None)
-        self.assertEqual("ERROR", self.manager.models()[1]["status"])
+        self.assertEqual("ERROR", self.by_id("phobert_large")["status"])
         self.install("visobert", labels=list(LABELS))
         (self.root / "visobert/config.json").write_text(json.dumps(
             {"id2label": dict(enumerate(reversed(LABELS)))}))
-        self.assertEqual("ERROR", self.manager.models()[2]["status"])
+        self.assertEqual("ERROR", self.by_id("visobert")["status"])
         self.loader.assert_not_called()
 
     def test_multilabel_uses_artifact_order_and_sigmoid(self):
         self.install()
-        self.assertEqual("AVAILABLE", self.manager.models()[0]["status"])
+        self.assertEqual("AVAILABLE", self.by_id("bilstm")["status"])
         self.assertEqual("ACTIVE", self.activate().json()["status"])
         result = self.predict().json()
         self.assertEqual([LABELS[1], LABELS[0]], result["selected"])
@@ -99,13 +105,13 @@ class TopicServiceTests(unittest.TestCase):
         self.install("xlm_roberta", labels=list(LABELS))
         self.loader.return_value = lambda _: [float("nan")] * 15
         self.assertEqual(500, self.activate("xlm_roberta").status_code)
-        self.assertEqual("ERROR", self.manager.models()[3]["status"])
-        self.assertTrue(self.manager.models()[3]["artifactsReady"])
+        self.assertEqual("ERROR", self.by_id("xlm_roberta")["status"])
+        self.assertTrue(self.by_id("xlm_roberta")["artifactsReady"])
         self.assertEqual("bilstm", self.manager.active()["id"])
         self.assertEqual(200, self.predict().status_code)
         self.loader.return_value = lambda _: [0] * 15
         self.assertEqual("ACTIVE", self.activate("xlm_roberta").json()["status"])
-        self.assertEqual("AVAILABLE", self.manager.models()[0]["status"])
+        self.assertEqual("AVAILABLE", self.by_id("bilstm")["status"])
 
     def test_version_pinned_restore_after_restart(self):
         self.install()
@@ -134,7 +140,7 @@ class TopicServiceTests(unittest.TestCase):
             thread.start()
             try:
                 self.assertTrue(entered.wait(5))
-                self.assertEqual("LOADING", self.manager.models()[2]["status"])
+                self.assertEqual("LOADING", self.by_id("visobert")["status"])
                 self.assertEqual(409, self.activate().status_code)
                 self.assertEqual(409, self.http.post("/models/deactivate").status_code)
                 self.assertEqual(200, self.predict().status_code)
@@ -177,4 +183,4 @@ class TopicServiceTests(unittest.TestCase):
         self.activate()
         self.assertEqual(500, self.predict().status_code)
         self.assertIsNone(self.manager.active())
-        self.assertEqual("ERROR", self.manager.models()[0]["status"])
+        self.assertEqual("ERROR", self.by_id("bilstm")["status"])
