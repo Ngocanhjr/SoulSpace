@@ -1,0 +1,32 @@
+{
+  "modelId": "bilstm",
+  "version": "baseline-29abaee41fb9ab08",
+  "labels": [
+    "hoc_tap",
+    "cong_viec",
+    "tinh_cam",
+    "gia_dinh",
+    "suc_khoe",
+    "cuoc_song",
+    "tai_chinh",
+    "cong_nghe",
+    "giai_tri",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "lam_dep",
+    "mua_sam",
+    "xa_hoi"
+  ],
+  "threshold": 0.35,
+  "output": "logits",
+  "maxLength": 128,
+  "padding": "longest",
+  "paddingSide": "right",
+  "truncationSide": "right",
+  "preprocessing": [
+    "lower"
+  ],
+  "format": "pytorch",
+  "runId": "29abaee41fb9ab08"
+}

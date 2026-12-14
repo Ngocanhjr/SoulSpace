@@ -23,6 +23,10 @@ def read_json(path):
 def check_transformer(folder, manifest):
     if type(manifest.get("useFast")) is not bool:
         raise ValueError("Thiếu useFast của tokenizer lúc train")
+    checkpoint = manifest.get("format") == "pytorch"
+    if checkpoint:
+        require_file(folder / "best.pt")
+        folder = folder / "final"
     config = read_json(folder / "config.json")
     labels = manifest["labels"]
     id2label = {str(i): label for i, label in enumerate(labels)}
@@ -44,6 +48,8 @@ def check_transformer(folder, manifest):
     if not any(all((folder / name).is_file() and (folder / name).stat().st_size
                    for name in group) for group in token_files):
         raise FileNotFoundError("Thiếu dữ liệu vocabulary/tokenizer")
+    if checkpoint:
+        return
     if not (folder / "model.safetensors.index.json").is_file():
         require_file(folder / "model.safetensors")
         return
@@ -83,7 +89,14 @@ def inspect(root, item):
             raise ValueError("Cần khai báo đúng các bước preprocessing")
         if "custom" in m["preprocessing"]:
             require_file(folder / "preprocess.py")
-        if item["id"] == "bilstm":
+        checkpoint = m.get("format") == "pytorch"
+        if checkpoint and (item["id"] not in ("bilstm", "visobert") or not m.get("runId")
+                           or m["output"] != "logits"):
+            raise ValueError("Checkpoint PyTorch không hợp lệ")
+        if checkpoint and item["id"] == "bilstm":
+            require_file(folder / "model.pt")
+            tokenizer = "model.pt"
+        elif item["id"] == "bilstm":
             require_file(folder / "tokenizer.json")
             require_file(folder / "model.onnx")
             tokenizer = "tokenizer.json"

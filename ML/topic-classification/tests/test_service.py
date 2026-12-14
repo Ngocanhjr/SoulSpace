@@ -26,7 +26,7 @@ class TopicServiceTests(unittest.TestCase):
         folder = self.root / mid
         folder.mkdir(exist_ok=True)
         manifest = dict(modelId=mid, version="v1", labels=list(reversed(LABELS)),
-                        threshold=0.35 if mid == "bilstm" else 0.4,
+                        threshold={"bilstm": 0.35, "xlm_roberta": 0.60}.get(mid, 0.4),
                         output="logits", preprocessing=[], maxLength=64, useFast=True,
                         padding="max_length", paddingSide="right", truncationSide="right")
         manifest.update(changes)

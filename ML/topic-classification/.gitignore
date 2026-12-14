@@ -13,6 +13,9 @@ __pycache__/
 *.h5
 !models/bilstm/best.pt
 !models/bilstm/model.pt
+!models/bilstm/manifest.json
+!models/visobert/manifest.json
+!models/xlm_roberta/manifest.json
 !models/visobert/best.pt
 !models/visobert/final/
 !models/visobert/final/config.json

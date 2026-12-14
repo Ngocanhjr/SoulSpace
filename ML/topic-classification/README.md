@@ -6,18 +6,20 @@ Dịch vụ CPU nhận văn bản tối đa 5.000 ký tự từ Spring Boot. M�
 
 ## Cài artifact
 
-Mỗi thư mục dưới `models/` là một bản xuất từ lần fine-tune cụ thể. Có thể đổi thư mục cha qua `TOPIC_MODELS_DIR`. Các file trong đó được Git và Docker build context bỏ qua. Khi chạy container, mount thư mục ở chế độ chỉ đọc vào `/srv/topics/models`.
+Mỗi thư mục dưới `models/` là một bản xuất từ lần fine-tune cụ thể. Có thể đổi thư mục cha qua `TOPIC_MODELS_DIR`. Chạy `git lfs pull` để lấy trọng số thật. Docker build bỏ qua thư mục này. Khi chạy container, mount thư mục ở chế độ chỉ đọc vào `/srv/topics/models`.
 
 | Thư mục | File cần đặt cùng `manifest.json` | Threshold |
 |---|---|---|
-| `models/bilstm/` | `model.onnx` chứa toàn bộ trọng số và `tokenizer.json` chứa vocabulary | 0.35 |
+| `models/bilstm/` | `model.pt` chứa trọng số và vocabulary. Bản ONNX dùng `model.onnx` và `tokenizer.json` | 0.35 |
 | `models/phobert_large/` | Trọn thư mục Hugging Face đã fine-tune, gồm config, trọng số và tokenizer. PhoBERT slow thường cần `vocab.txt` và `bpe.codes`. | Lấy đúng ngưỡng trong cấu hình hoặc kết quả validation của checkpoint |
-| `models/visobert/` | Trọn thư mục Hugging Face đã fine-tune và tokenizer ViSoBERT đã dùng khi train | 0.40 |
-| `models/xlm_roberta/` | Trọn thư mục Hugging Face đã fine-tune và tokenizer XLM-RoBERTa đã dùng khi train | 0.40 |
+| `models/visobert/` | `best.pt` cùng cấu hình và tokenizer trong `final/` | 0.40 |
+| `models/xlm_roberta/` | Trọng số safetensors, cấu hình và tokenizer của EXP02 | 0.60 |
 
-**Transformer.** Trong môi trường train, nạp checkpoint tốt đã lưu vào đúng lớp sequence classification. Gọi `model.save_pretrained(destination, safe_serialization=True)` và `tokenizer.save_pretrained(destination)` trên **tokenizer của checkpoint đó**. Cần `config.json`, `model.safetensors` (hoặc `model.safetensors.index.json` và mọi shard trong `weight_map`), `tokenizer_config.json` và tất cả file tokenizer đã xuất. Ví dụ `sentencepiece.bpe.model`, `spm.model`, `vocab.txt` + `bpe.codes`, hoặc `tokenizer.json` cho fast tokenizer. Giữ các file special/added tokens đi kèm. Loader chạy offline và kiểm tra head 15 nhãn cùng kết quả nạp trọng số. Nếu lớp train có head tùy chỉnh khác kiến trúc Hugging Face, cần đối chiếu và chuyển đủ trọng số head trước khi sử dụng.
+BiLSTM và ViSoBERT đi kèm dùng `format: pytorch` và `runId` khớp với `run_id` trong checkpoint. Service nạp trực tiếp bằng `weights_only=True` trên CPU. BiLSTM dùng `model.pt` vì file này có cả vocabulary. Ngưỡng EXP02 lấy từ `validation_result.json` của lần chạy kết thúc bằng `53665f0e`.
 
-**BiLSTM.** Xuất chính mạng đã restore trọng số thành một ONNX file tự chứa, chạy được bằng ONNX Runtime CPU. Đặt tên đầu vào `input_ids` và tùy chọn `attention_mask`, tensor int32/int64 dạng `[batch, length]`. Một đầu ra `[batch,15]`. Giữ nguyên activation của head. Xuất tokenizer tương thích thư viện Hugging Face Tokenizers ra `tokenizer.json`, gồm bảng token→ID, bộ tách từ, chuẩn hóa, special tokens, OOV, padding và quy tắc như lúc train. Nếu nguồn là Keras/PyTorch hoặc vocabulary rời, chuyển định dạng offline từ checkpoint và vocabulary thật. Đối chiếu token ID và vector đầu ra với code train trên cùng văn bản trước khi Apply. Đổi phần mở rộng file không chuyển định dạng.
+**Xuất Transformer sang safetensors khi cần.** Trong môi trường train, nạp checkpoint tốt đã lưu vào đúng lớp sequence classification. Gọi `model.save_pretrained(destination, safe_serialization=True)` và `tokenizer.save_pretrained(destination)` trên **tokenizer của checkpoint đó**. Cần `config.json`, `model.safetensors` (hoặc `model.safetensors.index.json` và mọi shard trong `weight_map`), `tokenizer_config.json` và tất cả file tokenizer đã xuất. Ví dụ `sentencepiece.bpe.model`, `spm.model`, `vocab.txt` + `bpe.codes`, hoặc `tokenizer.json` cho fast tokenizer. Giữ các file special/added tokens đi kèm. Loader chạy offline và kiểm tra head 15 nhãn cùng kết quả nạp trọng số. Nếu lớp train có head tùy chỉnh khác kiến trúc Hugging Face, cần đối chiếu và chuyển đủ trọng số head trước khi sử dụng.
+
+**Xuất BiLSTM sang ONNX khi cần.** Xuất chính mạng đã restore trọng số thành một ONNX file tự chứa, chạy được bằng ONNX Runtime CPU. Đặt tên đầu vào `input_ids` và tùy chọn `attention_mask`, tensor int32/int64 dạng `[batch, length]`. Một đầu ra `[batch,15]`. Giữ nguyên activation của head. Xuất tokenizer tương thích thư viện Hugging Face Tokenizers ra `tokenizer.json`, gồm bảng token→ID, bộ tách từ, chuẩn hóa, special tokens, OOV, padding và quy tắc như lúc train. Nếu nguồn là Keras/PyTorch hoặc vocabulary rời, chuyển định dạng offline từ checkpoint và vocabulary thật. Đối chiếu token ID và vector đầu ra với code train trên cùng văn bản trước khi Apply. Đổi phần mở rộng file không chuyển định dạng.
 
 **Manifest.** Tạo `manifest.json` UTF-8 tại từng thư mục. Lấy các trường dưới đây từ export, code hoặc metadata của chính lần train. Mẫu bên dưới minh họa cú pháp cho XLM-RoBERTa. Giá trị `maxLength`, loại tokenizer, các bước tiền xử lý, padding và version trong mẫu phải thay theo lần train.
 
@@ -26,7 +28,7 @@ Mỗi thư mục dưới `models/` là một bản xuất từ lần fine-tune c
   "modelId": "xlm_roberta",
   "version": "training-run-42",
   "labels": ["hoc_tap","cong_viec","tinh_cam","gia_dinh","suc_khoe","cuoc_song","tai_chinh","cong_nghe","giai_tri","the_thao","du_lich","am_thuc","lam_dep","mua_sam","xa_hoi"],
-  "threshold": 0.40,
+  "threshold": 0.60,
   "output": "logits",
   "maxLength": 128,
   "padding": "max_length",
@@ -82,4 +84,4 @@ HTTP 404 cho model ID lạ. HTTP 409 khi xung đột Apply, thiếu artifact ho�
 .\.venv\Scripts\python -B -m unittest discover -s tests -v
 ```
 
-Test HTTP và model manager dùng predictor trong thư mục tests qua dependency injection. Để xác minh inference thật, cài bundle, Apply qua trang admin, dự đoán câu đã có kết quả tham chiếu từ code train, so sánh đủ 15 xác suất, thứ tự nhãn và kết quả threshold. Repository chưa có checkpoint chủ đề để thực hiện phép đối chiếu này.
+Test HTTP và model manager dùng predictor trong thư mục tests qua dependency injection. Để xác minh inference thật, cài bundle, Apply qua trang admin, dự đoán câu đã có kết quả tham chiếu từ code train, so sánh đủ 15 xác suất, thứ tự nhãn và kết quả threshold.
