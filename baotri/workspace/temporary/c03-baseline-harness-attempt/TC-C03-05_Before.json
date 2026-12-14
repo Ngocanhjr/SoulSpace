@@ -1,0 +1,25 @@
+{
+  "git_head": "959ceccd1b5cbbe299baeac1a7943a76526bb8c0",
+  "git_blob_by_path": {
+    "frontend/src/page/PostPage/PostPage.jsx": "6ff07f8b675159ce9278028dd30c5a7250ff62b2",
+    "frontend/src/page/PostDetailPage/PostDetailPage.jsx": "2ac3b35d4212762f69e8997b2a51e3f914b7d12d",
+    "frontend/src/Components/ListPost/ListPost.jsx": "4a0a297ce7d7afffd5f106b75a2e48dd323eea5f"
+  },
+  "browser": "Chromium 156.0.8078.4",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "mode": "controlled HTTP with real Vite frontend",
+  "test": "TC-C03-05",
+  "phase": "Before",
+  "status": "FAIL",
+  "duration_seconds": 2.453,
+  "observed": {
+    "assertion": "Expected multipart A.png/B.png and preview/feed widths [112, 122]; got files=['B.png'], draft_widths=[122], feed_widths=[]"
+  },
+  "screenshots": [
+    "TC-C03-05_Before_draft.png",
+    "TC-C03-05_Before_feed.png"
+  ]
+}

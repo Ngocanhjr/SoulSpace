@@ -1,0 +1,13 @@
+-------------------------------------------------------------------------------
+Test set: ctu.soulspace.blog.CorrectiveBrowserBackendTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 32.55 s <<< FAILURE! -- in ctu.soulspace.blog.CorrectiveBrowserBackendTest
+ctu.soulspace.blog.CorrectiveBrowserBackendTest.verifiesRealHttpAndPostgresAndServesTheBrowser -- Time elapsed: 4.177 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[POST /api/v1/blogs] 
+expected: 200
+ but was: 500
+	at ctu.soulspace.blog.CorrectiveBrowserBackendTest.send(CorrectiveBrowserBackendTest.java:199)
+	at ctu.soulspace.blog.CorrectiveBrowserBackendTest.verifyRealCreate(CorrectiveBrowserBackendTest.java:160)
+	at ctu.soulspace.blog.CorrectiveBrowserBackendTest.verifiesRealHttpAndPostgresAndServesTheBrowser(CorrectiveBrowserBackendTest.java:94)
+

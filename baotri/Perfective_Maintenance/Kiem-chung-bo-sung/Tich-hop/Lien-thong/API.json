@@ -1,0 +1,743 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "status": 200,
+    "response_bytes": 298,
+    "cache_control": "no-store",
+    "response": {
+      "items": [
+        {
+          "id": "40300000-0000-0000-0000-00000000001a",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+            "fullname": "Demo A"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000017",
+          "commentId": null,
+          "createdAt": "2025-01-26T00:00:00Z",
+          "readAt": null
+        }
+      ],
+      "nextCursor": null,
+      "unreadCount": 1
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/blogs/40100000-0000-0000-0000-00000000000d/like",
+    "status": 200,
+    "response": {
+      "blogId": "40100000-0000-0000-0000-00000000000d",
+      "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+      "liked": true,
+      "likesCount": 1,
+      "message": "Blog liked"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/read-all",
+    "status": 200,
+    "response": {
+      "updatedCount": 23
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "status": 200,
+    "response_bytes": 5674,
+    "cache_control": "no-store",
+    "response": {
+      "items": [
+        {
+          "id": "40300000-0000-0000-0000-000000000018",
+          "type": "BLOG_SHARE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000016",
+          "commentId": null,
+          "createdAt": "2025-01-24T00:00:00Z",
+          "readAt": "2025-01-26T00:00:00Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000017",
+          "type": "BLOG_SHARE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000015",
+          "commentId": null,
+          "createdAt": "2025-01-23T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000016",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000016",
+          "commentId": null,
+          "createdAt": "2025-01-22T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000015",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000015",
+          "commentId": null,
+          "createdAt": "2025-01-21T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000014",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000014",
+          "commentId": null,
+          "createdAt": "2025-01-20T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000013",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000013",
+          "commentId": null,
+          "createdAt": "2025-01-19T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000012",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000012",
+          "commentId": null,
+          "createdAt": "2025-01-18T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000011",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000011",
+          "commentId": null,
+          "createdAt": "2025-01-17T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000010",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000010",
+          "commentId": null,
+          "createdAt": "2025-01-16T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000f",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000f",
+          "commentId": null,
+          "createdAt": "2025-01-15T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000e",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000e",
+          "commentId": null,
+          "createdAt": "2025-01-14T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000d",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000d",
+          "commentId": null,
+          "createdAt": "2025-01-13T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000c",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000c",
+          "commentId": null,
+          "createdAt": "2025-01-12T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000b",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000b",
+          "commentId": null,
+          "createdAt": "2025-01-11T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-00000000000a",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-00000000000a",
+          "commentId": null,
+          "createdAt": "2025-01-10T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000009",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000009",
+          "commentId": null,
+          "createdAt": "2025-01-09T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000008",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000008",
+          "commentId": null,
+          "createdAt": "2025-01-08T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000007",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000007",
+          "commentId": null,
+          "createdAt": "2025-01-07T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000006",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000006",
+          "commentId": null,
+          "createdAt": "2025-01-06T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        },
+        {
+          "id": "40300000-0000-0000-0000-000000000005",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+            "fullname": "Demo B"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000005",
+          "commentId": null,
+          "createdAt": "2025-01-05T00:00:00Z",
+          "readAt": "2026-11-27T12:31:16.708535Z"
+        }
+      ],
+      "nextCursor": "MjAyNS0wMS0wNVQwMDowMDowMFp8NDAzMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA1",
+      "unreadCount": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "status": 200,
+    "response_bytes": 298,
+    "cache_control": "no-store",
+    "response": {
+      "items": [
+        {
+          "id": "40300000-0000-0000-0000-00000000001a",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+            "fullname": "Demo A"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000017",
+          "commentId": null,
+          "createdAt": "2025-01-26T00:00:00Z",
+          "readAt": null
+        }
+      ],
+      "nextCursor": null,
+      "unreadCount": 1
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/blogs/01a21ce3-1275-7ca9-8c90-21827fe0a67c/all",
+    "status": 200,
+    "response_bytes": 10633,
+    "cache_control": "no-store",
+    "response": [
+      {
+        "id": "40100000-0000-0000-0000-000000000018",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Aurora 100%_ — private A",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": false,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000016",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 22 — Aurora 100%_ demo",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000015",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 21",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000014",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 20",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000013",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 19",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000012",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 18",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000011",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 17",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000010",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 16",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000f",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 15",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000e",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 14",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000d",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 13",
+        "imageContentUrls": [],
+        "likesCount": 1,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [
+          "01a21ce3-1275-7ca9-8c90-21827fe0a67c"
+        ],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000c",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 12",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000b",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 11",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-00000000000a",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 10",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000009",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 09",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000008",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 08",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000007",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 07",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000006",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 06",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000005",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 05",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000004",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 04",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000003",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 03",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000002",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 02",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      },
+      {
+        "id": "40100000-0000-0000-0000-000000000001",
+        "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+        "username": "smfixturea",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 01",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/blogs/01a21ce3-1761-7b28-a530-3b00ca755e86/blogs",
+    "status": 200,
+    "response_bytes": 460,
+    "cache_control": "no-store",
+    "response": [
+      {
+        "id": "40100000-0000-0000-0000-000000000017",
+        "userId": "01a21ce3-1761-7b28-a530-3b00ca755e86",
+        "username": "smfixtureb",
+        "userAvatarUrl": "https://res.cloudinary.com/drwznlrbn/image/upload/v1762008409/9db2e9f0-8423-481e-8bd6-e2f911e15097.jpg",
+        "content": "Feed demo 23",
+        "imageContentUrls": [],
+        "likesCount": 0,
+        "commentsCount": 0,
+        "sharesCount": 0,
+        "sharedByMe": false,
+        "likedUserIds": [],
+        "published": true,
+        "createdAt": "2025-01-01T00:00:00Z",
+        "updatedAt": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/blogs/40100000-0000-0000-0000-00000000000d/like",
+    "status": 200,
+    "response_bytes": 151,
+    "cache_control": "no-store",
+    "response": {
+      "blogId": "40100000-0000-0000-0000-00000000000d",
+      "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+      "liked": false,
+      "likesCount": 0,
+      "message": "Blog unliked"
+    }
+  }
+]

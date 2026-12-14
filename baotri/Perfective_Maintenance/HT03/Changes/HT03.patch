@@ -1,0 +1,133 @@
+From 9e9e90d4a05e0337c2a0871c9ce53c2237f06d6c Mon Sep 17 00:00:00 2001
+From: SoulSpace Maintenance <maintenance@invalid.example>
+Date: Fri, 27 Nov 2026 18:29:32 +0700
+Subject: [PATCH] HT03 Mark all visible notifications as read
+
+
+diff --git a/frontend/src/Components/Navigation/Notifications.jsx b/frontend/src/Components/Navigation/Notifications.jsx
+index 2f5e328..9206a5c 100644
+--- a/frontend/src/Components/Navigation/Notifications.jsx
++++ b/frontend/src/Components/Navigation/Notifications.jsx
+@@ -36,7 +36,7 @@ export default function Notifications() {
+     const closeTimer = useRef(null);
+     const navigate = useNavigate();
+ 
+-    const load = useCallback(async (cursor) => {
++    const load = useCallback(async (cursor, preservePage = false) => {
+         request.current?.abort();
+         const controller = new AbortController();
+         request.current = controller;
+@@ -51,7 +51,7 @@ export default function Notifications() {
+             setPage((current) => cursor ? {...data, items: [...current.items, ...data.items]} : data);
+         } catch (failure) {
+             if (controller.signal.aborted) return;
+-            if (!cursor) setPage(EMPTY_PAGE);
++            if (!cursor && !preservePage) setPage(EMPTY_PAGE);
+             setError(apiErrorMessage(failure, "Unable to load notifications."));
+         } finally {
+             if (!controller.signal.aborted) {
+@@ -115,6 +115,28 @@ export default function Notifications() {
+         }
+     };
+ 
++    const markAll = async (event) => {
++        event.preventDefault();
++        if (request.current || !page.unreadCount) return;
++        const controller = new AbortController();
++        request.current = controller;
++        setMarking(true);
++        setError("");
++        try {
++            await api.patch(`${ENDPOINT}/read-all`, undefined, {signal: controller.signal});
++            if (controller.signal.aborted) return;
++            request.current = null;
++            await load(undefined, true);
++        } catch (failure) {
++            if (!controller.signal.aborted) setError(apiErrorMessage(failure, "Unable to mark notifications as read."));
++        } finally {
++            if (!controller.signal.aborted) {
++                if (request.current === controller) request.current = null;
++                setMarking(false);
++            }
++        }
++    };
++
+     const {items, nextCursor, unreadCount} = page;
+     const busy = loading || marking;
+     const badge = unreadCount > 0 && (
+@@ -159,8 +181,16 @@ export default function Notifications() {
+                             </button>
+                         </DropdownMenuItem>
+                         <DropdownMenuLabel className="p-0 text-base">Notifications</DropdownMenuLabel>
++                        <DropdownMenuItem
++                            className="ml-auto cursor-pointer text-sm font-medium"
++                            disabled={busy || !unreadCount}
++                            onSelect={markAll}
++                        >
++                            Mark all as read
++                        </DropdownMenuItem>
+                     </div>
+                     <DropdownMenuSeparator/>
++                    {error && <p className="px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+                     {items.map((item) => (
+                         <DropdownMenuItem key={item.id} disabled={busy} onSelect={(event) => select(event, item)}
+                                           className={`my-1 cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 ${!item.readAt ? "bg-amber-50 text-stone-900 focus:bg-amber-100" : ""}`}>
+@@ -174,7 +204,6 @@ export default function Notifications() {
+                         </DropdownMenuItem>
+                     ))}
+                     {loading && <p className="px-3 py-2 text-sm" role="status">Loading notifications…</p>}
+-                    {error && <p className="px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+                     {!items.length && !busy && !error && <p className="px-3 py-2 text-sm">No notifications yet.</p>}
+                     {nextCursor && (
+                         <DropdownMenuItem className="justify-center font-medium" disabled={busy} onSelect={(event) => {
+diff --git a/soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java b/soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java
+index 863feb1..3950831 100644
+--- a/soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java
++++ b/soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java
+@@ -38,4 +38,11 @@ public class NotificationController {
+                 .cacheControl(CacheControl.noStore())
+                 .body(notifications.markRead(UUID.fromString(principal.getName()), id));
+     }
++
++    @PatchMapping("/read-all")
++    public ResponseEntity<NotificationService.ReadAllResult> markAllRead(Principal principal) {
++        return ResponseEntity.ok()
++                .cacheControl(CacheControl.noStore())
++                .body(notifications.markAllRead(UUID.fromString(principal.getName())));
++    }
+ }
+diff --git a/soulspace/src/main/java/ctu/soulspace/service/NotificationService.java b/soulspace/src/main/java/ctu/soulspace/service/NotificationService.java
+index b39f6e2..5d0d89a 100644
+--- a/soulspace/src/main/java/ctu/soulspace/service/NotificationService.java
++++ b/soulspace/src/main/java/ctu/soulspace/service/NotificationService.java
+@@ -112,6 +112,23 @@ public class NotificationService {
+                 .orElseThrow(() -> new AppException(ErrorCode.NOTIFICATION_NOT_FOUND));
+     }
+ 
++    @Transactional
++    public ReadAllResult markAllRead(UUID recipient) {
++        int updated =
++                jdbc.sql(
++                                """
++                UPDATE notifications target
++                SET read_at = now()
++                WHERE target.read_at IS NULL
++                  AND target.id IN (SELECT n.id FROM notifications n
++                """
++                                        + VISIBLE
++                                        + "AND n.read_at IS NULL)")
++                        .param("recipient", recipient)
++                        .update();
++        return new ReadAllResult(updated);
++    }
++
+     private static int limit(String value) {
+         if (value == null) return DEFAULT_LIMIT;
+         try {
+@@ -168,4 +185,6 @@ public class NotificationService {
+     public record Page(List<Item> items, String nextCursor, long unreadCount) {}
+ 
+     public record ReadResult(UUID id, Instant readAt) {}
++
++    public record ReadAllResult(int updatedCount) {}
+ }

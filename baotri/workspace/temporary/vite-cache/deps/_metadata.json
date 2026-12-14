@@ -1,0 +1,139 @@
+{
+  "hash": "d90a0327",
+  "configHash": "860cc17c",
+  "lockfileHash": "2f848fe9",
+  "browserHash": "fbd46dde",
+  "optimized": {
+    "react": {
+      "src": "../../../../../frontend/node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "c76a1643",
+      "needsInterop": true
+    },
+    "react-dom": {
+      "src": "../../../../../frontend/node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "f16e5b54",
+      "needsInterop": true
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../../../../frontend/node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "5274e5b9",
+      "needsInterop": true
+    },
+    "react/jsx-runtime": {
+      "src": "../../../../../frontend/node_modules/react/jsx-runtime.js",
+      "file": "react_jsx-runtime.js",
+      "fileHash": "cd6cf856",
+      "needsInterop": true
+    },
+    "@radix-ui/react-alert-dialog": {
+      "src": "../../../../../frontend/node_modules/@radix-ui/react-alert-dialog/dist/index.mjs",
+      "file": "@radix-ui_react-alert-dialog.js",
+      "fileHash": "e305513a",
+      "needsInterop": false
+    },
+    "@radix-ui/react-dropdown-menu": {
+      "src": "../../../../../frontend/node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs",
+      "file": "@radix-ui_react-dropdown-menu.js",
+      "fileHash": "b9bb1396",
+      "needsInterop": false
+    },
+    "@radix-ui/react-select": {
+      "src": "../../../../../frontend/node_modules/@radix-ui/react-select/dist/index.mjs",
+      "file": "@radix-ui_react-select.js",
+      "fileHash": "849e0963",
+      "needsInterop": false
+    },
+    "@radix-ui/react-slot": {
+      "src": "../../../../../frontend/node_modules/@radix-ui/react-slot/dist/index.mjs",
+      "file": "@radix-ui_react-slot.js",
+      "fileHash": "82cc5a9e",
+      "needsInterop": false
+    },
+    "axios": {
+      "src": "../../../../../frontend/node_modules/axios/index.js",
+      "file": "axios.js",
+      "fileHash": "f70b295b",
+      "needsInterop": false
+    },
+    "class-variance-authority": {
+      "src": "../../../../../frontend/node_modules/class-variance-authority/dist/index.mjs",
+      "file": "class-variance-authority.js",
+      "fileHash": "dfc71bfa",
+      "needsInterop": false
+    },
+    "clsx": {
+      "src": "../../../../../frontend/node_modules/clsx/dist/clsx.mjs",
+      "file": "clsx.js",
+      "fileHash": "e4a72a52",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../../../../frontend/node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "0b37d30f",
+      "needsInterop": false
+    },
+    "react-dom/client": {
+      "src": "../../../../../frontend/node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "73f7bb16",
+      "needsInterop": true
+    },
+    "react-icons/fa": {
+      "src": "../../../../../frontend/node_modules/react-icons/fa/index.mjs",
+      "file": "react-icons_fa.js",
+      "fileHash": "f95a38d5",
+      "needsInterop": false
+    },
+    "react-router-dom": {
+      "src": "../../../../../frontend/node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "df6788df",
+      "needsInterop": false
+    },
+    "sonner": {
+      "src": "../../../../../frontend/node_modules/sonner/dist/index.mjs",
+      "file": "sonner.js",
+      "fileHash": "832f3f5e",
+      "needsInterop": false
+    },
+    "tailwind-merge": {
+      "src": "../../../../../frontend/node_modules/tailwind-merge/dist/bundle-mjs.mjs",
+      "file": "tailwind-merge.js",
+      "fileHash": "9b615c7e",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-3PTUTKEY": {
+      "file": "chunk-3PTUTKEY.js"
+    },
+    "chunk-66GTER3A": {
+      "file": "chunk-66GTER3A.js"
+    },
+    "chunk-XHAXH4ZU": {
+      "file": "chunk-XHAXH4ZU.js"
+    },
+    "chunk-KPPLTXUC": {
+      "file": "chunk-KPPLTXUC.js"
+    },
+    "chunk-2LMIYN5F": {
+      "file": "chunk-2LMIYN5F.js"
+    },
+    "chunk-LGG2F5GZ": {
+      "file": "chunk-LGG2F5GZ.js"
+    },
+    "chunk-GVUKQIWK": {
+      "file": "chunk-GVUKQIWK.js"
+    },
+    "chunk-KJBYOFZJ": {
+      "file": "chunk-KJBYOFZJ.js"
+    },
+    "chunk-G3PMV62Z": {
+      "file": "chunk-G3PMV62Z.js"
+    }
+  }
+}

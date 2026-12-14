@@ -1,0 +1,10 @@
+{
+  "description": "A centralized admin dashboard for SoulSpace teams to monitor community activity, manage content, and review AI-flagged or reported posts and comments.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

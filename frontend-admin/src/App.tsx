@@ -7,6 +7,7 @@ import type { Topic } from './Dashboard'
 import ModelManagement from './ModelManagement'
 import Moderation from './Moderation'
 import ModerationModels from './ModerationModels'
+import HuggingFaceModels from './HuggingFaceModels'
 import {
   Avatar, Badge, Button, Empty, Icon, Pagination, ResourceState, SectionHead, Skeleton, TableSkeleton, formatTime, useResource,
 } from './ui'
@@ -166,7 +167,7 @@ function Logs() {
 }
 
 function ModelsHub() {
-  const [tab, setTab] = useState<'moderation' | 'topic'>('moderation')
+  const [tab, setTab] = useState<'moderation' | 'topic' | 'hugging-face'>('moderation')
   return <div className="page">
     <div className="tab-strip" role="tablist" aria-label="Loại mô hình">
       <button role="tab" aria-selected={tab === 'moderation'}
@@ -175,8 +176,13 @@ function ModelsHub() {
       <button role="tab" aria-selected={tab === 'topic'}
         className={`tab-btn ${tab === 'topic' ? 'active' : ''}`}
         onClick={() => setTab('topic')}>Phân loại chủ đề</button>
+      {import.meta.env.VITE_SOULSPACE_LOCAL_MODERATION && <button role="tab"
+        aria-selected={tab === 'hugging-face'} className={`tab-btn ${tab === 'hugging-face' ? 'active' : ''}`}
+        onClick={() => setTab('hugging-face')}>Thử mô hình Hugging Face</button>}
     </div>
-    {tab === 'moderation' ? <ModerationModels /> : <ModelManagement />}
+    {tab === 'moderation' && <ModerationModels />}
+    {tab === 'topic' && <ModelManagement />}
+    {tab === 'hugging-face' && <HuggingFaceModels />}
   </div>
 }
 

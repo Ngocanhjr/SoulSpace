@@ -1,0 +1,24 @@
+diff --git a/frontend/src/page/PostPage/PostPage.jsx b/frontend/src/page/PostPage/PostPage.jsx
+index 6ff07f8..b026540 100644
+--- a/frontend/src/page/PostPage/PostPage.jsx
++++ b/frontend/src/page/PostPage/PostPage.jsx
+@@ -53,8 +53,9 @@ export default function PostPage() {
+   const handleFileChange = (e) => {
+     const selectedFiles = Array.from(e.target.files);
+     e.target.value = "";
++    if (selectedFiles.length === 0) return;
+     if (
+-      selectedFiles.length > MAX_IMAGES ||
++      files.length + selectedFiles.length > MAX_IMAGES ||
+       selectedFiles.some(
+         (file) =>
+           !["image/jpeg", "image/png"].includes(file.type) ||
+@@ -66,7 +67,7 @@ export default function PostPage() {
+       );
+       return;
+     }
+-    setFiles(selectedFiles);
++    setFiles([...files, ...selectedFiles]);
+   };
+ 
+   // ✅ Xóa một hình

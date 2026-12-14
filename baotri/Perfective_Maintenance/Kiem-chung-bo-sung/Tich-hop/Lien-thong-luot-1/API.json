@@ -1,0 +1,53 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "status": 200,
+    "response_bytes": 298,
+    "cache_control": "no-store",
+    "response": {
+      "items": [
+        {
+          "id": "40300000-0000-0000-0000-00000000001a",
+          "type": "BLOG_LIKE",
+          "actor": {
+            "id": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+            "fullname": "Demo A"
+          },
+          "blogId": "40100000-0000-0000-0000-000000000017",
+          "commentId": null,
+          "createdAt": "2025-01-26T00:00:00Z",
+          "readAt": null
+        }
+      ],
+      "nextCursor": null,
+      "unreadCount": 1
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/blogs/40100000-0000-0000-0000-00000000000d/like",
+    "status": 200,
+    "response": {
+      "blogId": "40100000-0000-0000-0000-00000000000d",
+      "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+      "liked": true,
+      "likesCount": 1,
+      "message": "Blog liked"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/blogs/40100000-0000-0000-0000-00000000000d/like",
+    "status": 200,
+    "response_bytes": 151,
+    "cache_control": "no-store",
+    "response": {
+      "blogId": "40100000-0000-0000-0000-00000000000d",
+      "userId": "01a21ce3-1275-7ca9-8c90-21827fe0a67c",
+      "liked": false,
+      "likesCount": 0,
+      "message": "Blog unliked"
+    }
+  }
+]

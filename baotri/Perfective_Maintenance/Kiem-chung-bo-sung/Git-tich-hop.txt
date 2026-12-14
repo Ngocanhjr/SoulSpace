@@ -1,0 +1,35 @@
+Base: 959ceccd1b5cbbe299baeac1a7943a76526bb8c0
+Branch: codex/perfective-integration
+Head: 132d353c1e40b52f6b355d1103dd35075b12b53b
+Default branch at: 959ceccd1b5cbbe299baeac1a7943a76526bb8c0
+
+Commit sequence and source revisions:
+7f6ad51435570f5422e55ee65c61ac44ee59bf25
+959ceccd1b5cbbe299baeac1a7943a76526bb8c0
+HT01 Filter personal posts by content and visibility
+
+(cherry picked from commit d5a447dca312ff34acc9ab62d755c362478c7603)
+
+e1560d74497ac030a9dfc134e51a853621c2a3b5
+7f6ad51435570f5422e55ee65c61ac44ee59bf25
+HT02 Paginate the home feed with a cursor
+
+(cherry picked from commit 64a49d18adba8377556fa1df7a571993108c104d)
+
+132d353c1e40b52f6b355d1103dd35075b12b53b
+e1560d74497ac030a9dfc134e51a853621c2a3b5
+HT03 Mark all visible notifications as read
+
+(cherry picked from commit 9e9e90d4a05e0337c2a0871c9ce53c2237f06d6c)
+
+Changed source paths:
+M	frontend/src/Components/ListPost/ListPost.jsx
+M	frontend/src/Components/Navigation/Notifications.jsx
+M	frontend/src/page/HomePage/HomePage.jsx
+M	frontend/src/page/UserPage/UserPage.css
+M	frontend/src/page/UserPage/UserPage.jsx
+M	soulspace/src/main/java/ctu/soulspace/controller/BlogController.java
+M	soulspace/src/main/java/ctu/soulspace/controller/NotificationController.java
+M	soulspace/src/main/java/ctu/soulspace/repositories/BlogRepository.java
+M	soulspace/src/main/java/ctu/soulspace/service/BlogService.java
+M	soulspace/src/main/java/ctu/soulspace/service/NotificationService.java

@@ -1,0 +1,7 @@
+[
+  {
+    "mã": "IT-01",
+    "trạng thái": "Không đạt",
+    "quan sát": "Timeout 12000ms exceeded while waiting for event \"response\""
+  }
+]

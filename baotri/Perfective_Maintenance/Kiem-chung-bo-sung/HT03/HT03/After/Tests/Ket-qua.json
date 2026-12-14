@@ -1,0 +1,42 @@
+{
+  "giai_đoạn": "After",
+  "môi_trường": {
+    "Chromium": "153.0.8010.12",
+    "viewport": "1440 × 960",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "server": "http://127.0.0.1:18083",
+    "frontend": "http://127.0.0.1:15173"
+  },
+  "ca": [
+    {
+      "mã": "HT03-01",
+      "trạng thái": "Đạt",
+      "quan sát": "Một PATCH cập nhật 23 mục. Badge và dấu chưa đọc biến mất. Tải lại vẫn giữ trạng thái."
+    },
+    {
+      "mã": "HT03-02",
+      "trạng thái": "Đạt",
+      "quan sát": "Đọc cả 4 mục trang hai. B vẫn có 1 chưa đọc. Mục ẩn vẫn chưa đọc và dấu thời gian cũ được giữ."
+    },
+    {
+      "mã": "HT03-03",
+      "trạng thái": "Đạt",
+      "quan sát": "Gọi lại đổi 0 mục và giữ readAt. Hai yêu cầu đồng thời trả 0 và 23. Thiếu CSRF nhận 403; khách có CSRF nhận 401."
+    },
+    {
+      "mã": "HT03-04",
+      "trạng thái": "Đạt",
+      "quan sát": "Ngắt PATCH tại trình duyệt. Menu báo lỗi, badge và server vẫn 23. API đánh dấu từng mục tiếp tục giảm còn 22."
+    },
+    {
+      "mã": "HT03-RG",
+      "trạng thái": "Đạt",
+      "quan sát": "Đăng nhập, xem hồ sơ, thích, bình luận và đăng lại đều chạy trên API thật với bài demo được nạp trước."
+    },
+    {
+      "mã": "HT03-CREATE",
+      "trạng thái": "Đạt",
+      "quan sát": "Tạo và xóa bài qua API trả HTTP 200."
+    }
+  ]
+}

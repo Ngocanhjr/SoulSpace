@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: ctu.soulspace.auth.LocalAuthenticationTests
+-------------------------------------------------------------------------------
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.34 s -- in ctu.soulspace.auth.LocalAuthenticationTests
