@@ -51,10 +51,10 @@ FLYWAY_PASSWORD=THAY_MAT_KHAU_FLYWAY
    npm run dev
    ```
 
-5. **ML Service trong Docker**, cổng `8011`. Dịch vụ khởi động được khi thư mục mô hình còn trống.
+5. **ML Services trong Docker**, cổng `8011` (phân loại chủ đề) và `8012` (kiểm duyệt HATE/OFFENSIVE). Cả hai dịch vụ khởi động được khi thư mục mô hình còn trống.
 
    ```powershell
-   docker compose --env-file .env.docker up -d topic-classification
+   docker compose --env-file .env.docker --profile ml up -d topic-classification content-moderation
    ```
 
 6. **Frontend Admin trên Windows**, cổng `5174`. Mở PowerShell mới ở thư mục gốc.

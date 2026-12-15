@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { errorMessage, request } from './api'
 import {
-  Badge, Button, Empty, Icon, ResourceState, SectionHead, Skeleton, formatNumber, formatTime, useResource,
+  Badge, Button, Empty, Icon, ResourceState, SectionHead, Skeleton, formatTime, useResource,
 } from './ui'
 
 const prefix = '/api/v1/admin/moderation'
@@ -15,54 +15,14 @@ type Sensitivity = {
   hateThreshold: number
 }
 
-type TrainingPreset = {
-  id: string
-  name: string
-  epochs: number
-  learningRate: number
-  batchSize: number
-  description: string
-}
-
-type Architecture = {
-  id: string
-  baseModel: string
-  name: string
-  shortName: string
-  description: string
-  estimatedTime: string
-  trainable: boolean
-  recommended: boolean
-  needsWordSegmentation?: boolean
-}
-
-type Metrics = {
-  accuracy: number
-  macroF1: number
-  cleanF1: number
-  offensiveF1: number
-  hateF1: number
-  toxicRecall: number
-  falsePositiveRate: number
-  trainSamples: number
-  valSamples: number
-  feedbackSamples: number
-  durationSeconds: number
-}
-
 type ModModel = {
   id: string
   name: string
-  architecture: string
-  architectureName?: string
+  repo?: string | null
   version: string | null
   status: string
   artifactsReady: boolean
-  pretrainedSlot?: boolean
-  description?: string
-  detail?: string | null
-  trainedAt: string | null
-  metrics: Metrics | null
+  importedAt?: string | null
 }
 
 type ModelsPayload = {
@@ -71,34 +31,7 @@ type ModelsPayload = {
   runtime?: { torchInstalled: boolean; cudaAvailable: boolean; device: string }
   sensitivity: Sensitivity
   sensitivityPresets: Sensitivity[]
-  trainingPresets?: TrainingPreset[]
-  architectures: Architecture[]
-  dataset: {
-    available: boolean
-    trainRows: number
-    validationRows: number
-    labelCounts: { CLEAN: number; OFFENSIVE: number; HATE: number }
-  }
   models: ModModel[]
-  feedbackSamplesCount: number
-}
-
-type TrainJob = {
-  jobId: string
-  modelId: string
-  modelName: string
-  architecture: string
-  status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED'
-  stage: string
-  progress: number
-  startedAt: string
-  finishedAt: string | null
-  error: string | null
-  metrics: Metrics | null
-  trainSamples: number
-  valSamples: number
-  feedbackSamples: number
-  autoActivated: boolean
 }
 
 type Prediction = {
@@ -129,78 +62,29 @@ export default function ModerationModels() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
-  // Step 1-2-3 No-code trainer state
-  const [architecture, setArchitecture] = useState('visobert')
-  const [trainingPreset, setTrainingPreset] = useState('STANDARD')
-  const [displayName, setDisplayName] = useState('')
-  const [useDefaultDataset, setUseDefaultDataset] = useState(true)
-  const [includeFeedback, setIncludeFeedback] = useState(true)
-  const [autoActivate, setAutoActivate] = useState(true)
-  const [extraCsv, setExtraCsv] = useState('')
-  const [csvFileName, setCsvFileName] = useState('')
-  const [job, setJob] = useState<TrainJob | null>(null)
+  // Import from Hugging Face
+  const [repo, setRepo] = useState('')
+  const [modelName, setModelName] = useState('')
 
-  // Live playground test state
+  // Live test
   const [sampleText, setSampleText] = useState('')
   const [prediction, setPrediction] = useState<Prediction | null>(null)
 
-  // Poll running training job every 1s
-  useEffect(() => {
-    if (!job || (job.status !== 'QUEUED' && job.status !== 'RUNNING')) return
-    const timer = window.setInterval(async () => {
-      try {
-        const updated = await request<TrainJob>(`${prefix}/train/jobs/${job.jobId}`)
-        setJob(updated)
-        if (updated.status === 'COMPLETED') {
-          setNotice(
-            updated.autoActivated
-              ? `Huấn luyện xong và đã tự động áp dụng mô hình “${updated.modelName}”.`
-              : `Huấn luyện xong mô hình “${updated.modelName}”. Bạn có thể bấm Áp dụng ngay bên dưới.`,
-          )
-          resource.refresh()
-        } else if (updated.status === 'FAILED') {
-          setError(updated.error || 'Huấn luyện thất bại.')
-        }
-      } catch (err) {
-        setError(errorMessage(err))
-      }
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [job, resource])
-
-  async function handleCsvUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) {
-      setExtraCsv('')
-      setCsvFileName('')
-      return
-    }
-    const text = await file.text()
-    setExtraCsv(text)
-    setCsvFileName(`${file.name} (${formatNumber(Math.max(0, text.trim().split('\n').length - 1))} dòng)`)
-  }
-
-  async function startTraining(event: FormEvent) {
+  async function importFromHf(event: FormEvent) {
     event.preventDefault()
-    if (busy || (job && (job.status === 'QUEUED' || job.status === 'RUNNING'))) return
-    setBusy('Đang gửi yêu cầu huấn luyện…')
+    if (busy || !repo.trim()) return
+    setBusy('Đang tải mô hình từ Hugging Face về ổ đĩa (chỉ tải 1 lần)…')
     setError('')
     setNotice('')
     try {
-      const created = await request<TrainJob>(`${prefix}/train`, {
+      const added = await request<ModModel>(`${prefix}/models/import`, {
         method: 'POST',
-        body: JSON.stringify({
-          architecture,
-          trainingPreset,
-          displayName: displayName.trim() || null,
-          useDefaultDataset,
-          includeFeedback,
-          extraCsv: extraCsv || null,
-          autoActivate,
-        }),
+        body: JSON.stringify({ repo: repo.trim(), name: modelName.trim() || null }),
       })
-      setJob(created)
-      setDisplayName('')
+      setRepo('')
+      setModelName('')
+      setNotice(`Đã tải xong mô hình “${added.name}” về ổ đĩa. Bấm Áp dụng để đưa vào vận hành.`)
+      resource.refresh()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -208,9 +92,9 @@ export default function ModerationModels() {
     }
   }
 
-  async function activateModel(modelId: string, modelName: string) {
+  async function activateModel(modelId: string, name: string) {
     if (busy) return
-    setBusy(`Đang kích hoạt ${modelName}…`)
+    setBusy(`Đang nạp “${name}” vào bộ nhớ…`)
     setError('')
     setNotice('')
     try {
@@ -219,7 +103,24 @@ export default function ModerationModels() {
         body: JSON.stringify({ modelId }),
       })
       setPrediction(null)
-      setNotice(`Đã kích hoạt mô hình kiểm duyệt “${modelName}”.`)
+      setNotice(`Đã áp dụng mô hình “${name}” vào hệ thống vận hành.`)
+      resource.refresh()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function deleteModel(modelId: string, name: string) {
+    if (busy) return
+    setBusy(`Đang xóa mô hình “${name}”…`)
+    setError('')
+    setNotice('')
+    try {
+      await request(`${prefix}/models/${encodeURIComponent(modelId)}`, { method: 'DELETE' })
+      setPrediction(null)
+      setNotice(`Đã xóa mô hình “${name}”.`)
       resource.refresh()
     } catch (err) {
       setError(errorMessage(err))
@@ -266,14 +167,13 @@ export default function ModerationModels() {
     }
   }
 
-  const isTraining = Boolean(job && (job.status === 'QUEUED' || job.status === 'RUNNING'))
   const active = data?.activeModel ?? null
 
   return <>
     <div className="page-intro">
       <div>
-        <h2>Kiểm duyệt nội dung & Huấn luyện mô hình</h2>
-        <p>Chọn mô hình phát hiện bình luận/bài viết HATE & OFFENSIVE hoặc tự huấn luyện mô hình mới chỉ với 3 bước — không cần kiến thức lập trình AI.</p>
+        <h2>Mô hình kiểm duyệt nội dung (HATE / OFFENSIVE)</h2>
+        <p>Nạp mô hình từ link Hugging Face (lưu sẵn trên ổ đĩa, chỉ tải 1 lần), thử kiểm tra câu và áp dụng vào hệ thống vận hành.</p>
       </div>
       <Button onClick={resource.refresh} disabled={resource.loading || Boolean(busy)}>Làm mới</Button>
     </div>
@@ -288,7 +188,6 @@ export default function ModerationModels() {
     </div>} />
 
     {data && <>
-      {/* 1. Mô hình đang vận hành + Độ nhạy */}
       <div className="grid-2 equal">
         <section className="panel model-current">
           <SectionHead
@@ -298,12 +197,8 @@ export default function ModerationModels() {
           {active ? <>
             <div className="model-heading"><span className="kpi-icon"><Icon name="shield" /></span><h3>{active.name}</h3></div>
             <p className="model-metadata">
-              {active.version && <span>Phiên bản <strong>{active.version}</strong></span>}
-              {active.metrics && <>
-                <span>Điểm tổng thể (F1): <strong>{pct(active.metrics.macroF1)}</strong></span>
-                <span>Bắt đúng vi phạm: <strong>{pct(active.metrics.toxicRecall)}</strong></span>
-                <span>Báo nhầm: <strong>{pct(active.metrics.falsePositiveRate)}</strong></span>
-              </>}
+              {active.repo && <span>Nguồn <strong>{active.repo}</strong></span>}
+              {data.runtime && <span>Thiết bị <strong>{data.runtime.device}</strong></span>}
             </p>
             <div className="sensitivity-group">
               <p className="muted">Mức độ nhạy khi tự động ẩn bài/bình luận:</p>
@@ -320,10 +215,9 @@ export default function ModerationModels() {
               </div>
             </div>
           </> : <Empty icon="shield" title="Chưa có mô hình nào đang chạy"
-            text="Hãy bấm Bắt đầu huấn luyện ở khung 3 bước bên dưới (~10 giây) để tạo mô hình kiểm duyệt đầu tiên." />}
+            text="Hãy dán link Hugging Face ở khung bên dưới để tải mô hình, rồi bấm Áp dụng." />}
         </section>
 
-        {/* Thử kiểm tra câu bất kỳ */}
         <section className="panel model-predict">
           <SectionHead title="Thử kiểm tra câu bất kỳ" subtitle="Kiểm tra xem mô hình hiện tại sẽ cho hiển thị hay tự động ẩn câu này." />
           <form className="admin-model-form" onSubmit={runTest}>
@@ -359,164 +253,68 @@ export default function ModerationModels() {
         </section>
       </div>
 
-      {/* 2. Trình hướng dẫn Huấn luyện 3 bước không cần code */}
-      <section className="panel trainer-panel">
+      <section className="panel">
         <SectionHead
-          title="Huấn luyện mô hình mới tại trình duyệt (3 bước đơn giản)"
-          subtitle="Hệ thống tự lo toàn bộ bước làm sạch văn bản, chia tập kiểm thử và đánh giá kết quả."
+          title="Nạp mô hình từ Hugging Face"
+          subtitle="Dán link repo Hugging Face đã huấn luyện phân loại 3 nhãn (CLEAN / OFFENSIVE / HATE). Hệ thống tải về ổ đĩa 1 lần và giữ lại cho các lần chạy sau."
         />
-        <form className="trainer-steps" onSubmit={startTraining}>
-          <div className="trainer-step">
-            <div className="step-badge">1</div>
-            <div className="step-body">
-              <h3>Chọn dữ liệu để mô hình học</h3>
-              <label className="check-row">
-                <input type="checkbox" checked={useDefaultDataset} disabled={isTraining}
-                  onChange={e => setUseDefaultDataset(e.target.checked)} />
-                <span>
-                  <strong>Dùng bộ dữ liệu tiếng Việt chuẩn của SoulSpace (ViHSD)</strong>
-                  {data.dataset.available && (
-                    <small className="muted"> · {formatNumber(data.dataset.trainRows)} mẫu huấn luyện ({formatNumber(data.dataset.labelCounts.CLEAN)} an toàn, {formatNumber(data.dataset.labelCounts.OFFENSIVE)} xúc phạm, {formatNumber(data.dataset.labelCounts.HATE)} thù địch)</small>
-                  )}
-                </span>
-              </label>
-              <label className="check-row">
-                <input type="checkbox" checked={includeFeedback} disabled={isTraining}
-                  onChange={e => setIncludeFeedback(e.target.checked)} />
-                <span>
-                  <strong>Gộp thêm các ca Admin đã duyệt (Active Learning)</strong>
-                  <small className="muted"> · Hiện có {formatNumber(data.feedbackSamplesCount)} mẫu đã duyệt từ Trung tâm kiểm duyệt</small>
-                </span>
-              </label>
-              <div className="csv-upload-row">
-                <label className="btn btn-secondary">
-                  Tải thêm file .CSV (không bắt buộc)
-                  <input type="file" accept=".csv,text/csv" hidden disabled={isTraining} onChange={handleCsvUpload} />
-                </label>
-                {csvFileName
-                  ? <small className="muted">Đã chọn: <strong>{csvFileName}</strong></small>
-                  : <small className="muted">Cần 2 cột: <code>free_text</code> và <code>label_id</code> (0 = An toàn, 1 = Xúc phạm, 2 = Thù địch)</small>}
-              </div>
-            </div>
-          </div>
-
-          <div className="trainer-step">
-            <div className="step-badge">2</div>
-            <div className="step-body">
-              <h3>Chọn mô hình Deep Learning / LLM & chế độ học</h3>
-              {data.runtime && (
-                <p className="muted">
-                  Môi trường chạy: <strong>{data.runtime.device}</strong> · PyTorch & Transformers:{' '}
-                  <strong>{data.runtime.torchInstalled ? 'Đã sẵn sàng' : 'Chưa cài đặt (cần cài torch + transformers để fine-tune/nạp checkpoint)'}</strong>
-                </p>
-              )}
-              <div className="arch-grid">
-                {data.architectures.map(arch => (
-                  <button key={arch.id} type="button" disabled={isTraining || !arch.trainable}
-                    className={`arch-card ${architecture === arch.id ? 'active' : ''}`}
-                    onClick={() => arch.trainable && setArchitecture(arch.id)}>
-                    <div className="model-card-header">
-                      <strong>{arch.name}</strong>
-                      {arch.recommended && <Badge tone="positive">Khuyên dùng</Badge>}
-                      {!arch.trainable && <Badge>Chỉ suy luận</Badge>}
-                    </div>
-                    <p>{arch.description}</p>
-                    <small className="muted">{arch.estimatedTime}</small>
-                  </button>
-                ))}
-              </div>
-              {data.trainingPresets && data.trainingPresets.length > 0 && (
-                <div className="sensitivity-group">
-                  <p className="muted">Mức độ huấn luyện (không cần tự chỉnh thông số kỹ thuật):</p>
-                  <div className="sensitivity-options">
-                    {data.trainingPresets.map(preset => (
-                      <button key={preset.id} type="button" disabled={isTraining}
-                        className={`sensitivity-card ${trainingPreset === preset.id ? 'active' : ''}`}
-                        onClick={() => setTrainingPreset(preset.id)}>
-                        <strong>{preset.name}</strong>
-                        <small>{preset.description}</small>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="trainer-options-row">
-                <label className="template-field">
-                  Đặt tên dễ nhớ cho mô hình (không bắt buộc)
-                  <input type="text" maxLength={80} value={displayName} disabled={isTraining}
-                    placeholder="Ví dụ: ViSoBERT tháng 12"
-                    onChange={e => setDisplayName(e.target.value)} />
-                </label>
-                <label className="check-row">
-                  <input type="checkbox" checked={autoActivate} disabled={isTraining}
-                    onChange={e => setAutoActivate(e.target.checked)} />
-                  <span>Tự động áp dụng ngay sau khi huấn luyện xong</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div className="trainer-step">
-            <div className="step-badge">3</div>
-            <div className="step-body">
-              <h3>Bắt đầu huấn luyện & xem kết quả</h3>
-              <div className="toolbar">
-                <Button type="submit" variant="primary"
-                  disabled={isTraining || Boolean(busy) || (!useDefaultDataset && !extraCsv)}>
-                  {isTraining ? 'Đang huấn luyện…' : 'Bắt đầu huấn luyện ngay'}
-                </Button>
-              </div>
-
-              {job && <div className="train-progress-box">
-                <div className="moderation-meta-row">
-                  <strong>{job.modelName}</strong>
-                  <Badge tone={job.status === 'COMPLETED' ? 'positive' : job.status === 'FAILED' ? 'danger' : 'neutral'}>
-                    {job.status === 'COMPLETED' ? 'Hoàn tất' : job.status === 'FAILED' ? 'Thất bại' : `${job.progress}%`}
-                  </Badge>
-                </div>
-                <p className="muted">{job.stage}</p>
-                <div className="progress-track"><i style={{ width: `${job.progress}%` }} /></div>
-                {job.error && <p className="danger-text">{job.error}</p>}
-                {job.metrics && <div className="metrics-strip">
-                  <div><span>Điểm tổng thể (Macro-F1)</span><strong>{pct(job.metrics.macroF1)}</strong></div>
-                  <div><span>Bắt đúng nội dung độc hại</span><strong>{pct(job.metrics.toxicRecall)}</strong></div>
-                  <div><span>Tỷ lệ báo nhầm bài sạch</span><strong>{pct(job.metrics.falsePositiveRate)}</strong></div>
-                  <div><span>Thời gian huấn luyện</span><strong>{job.metrics.durationSeconds}s</strong></div>
-                </div>}
-              </div>}
-            </div>
-          </div>
+        {data.runtime && (
+          <p className="muted" style={{ marginBottom: 12, whiteSpace: 'normal' }}>
+            Môi trường chạy: <strong>{data.runtime.device}</strong> · PyTorch &amp; Transformers:{' '}
+            <strong>{data.runtime.torchInstalled ? 'Đã sẵn sàng' : 'Chưa cài đặt trong .venv'}</strong>
+          </p>
+        )}
+        <form className="hf-import-form" onSubmit={importFromHf}>
+          <label className="template-field">
+            Link Hugging Face hoặc Repo ID
+            <input type="text" required value={repo} disabled={Boolean(busy)}
+              placeholder="Ví dụ: https://huggingface.co/ten-user/ten-model hoặc ten-user/ten-model"
+              onChange={e => setRepo(e.target.value)} />
+          </label>
+          <label className="template-field">
+            Tên hiển thị (không bắt buộc)
+            <input type="text" maxLength={80} value={modelName} disabled={Boolean(busy)}
+              placeholder="Ví dụ: ViSoBERT Kiểm duyệt v1"
+              onChange={e => setModelName(e.target.value)} />
+          </label>
+          <Button type="submit" variant="primary" disabled={Boolean(busy) || !repo.trim()}>
+            Tải &amp; Thêm mô hình
+          </Button>
         </form>
       </section>
 
-      {/* 3. Danh sách mô hình đã huấn luyện & Checkpoint PhoBERT/ViSoBERT */}
       <section className="panel">
-        <SectionHead title="Danh sách mô hình kiểm duyệt" subtitle="Chọn mô hình bất kỳ để vận hành cho toàn bộ bài viết và bình luận trên SoulSpace." />
-        <div className="model-grid">
+        <SectionHead title="Danh sách mô hình đã nạp" subtitle="Các mô hình đã lưu sẵn trên ổ đĩa, sẵn sàng nạp vào RAM/VRAM để vận hành." />
+        {data.models.length > 0 ? <div className="model-grid">
           {data.models.map(model => {
             const isSelected = model.status === 'ACTIVE'
             return <article className={`model-card${isSelected ? ' model-card-active' : ''}`} key={model.id}>
               <div className="model-card-header">
-                <span className="kpi-icon"><Icon name={model.pretrainedSlot ? 'spark' : 'shield'} /></span>
-                <Badge tone={isSelected ? 'positive' : model.artifactsReady ? 'neutral' : 'danger'}>
-                  {isSelected ? 'Đang hoạt động' : model.artifactsReady ? 'Sẵn sàng' : 'Chưa cài đặt'}
+                <span className="kpi-icon"><Icon name="shield" /></span>
+                <Badge tone={isSelected ? 'positive' : 'neutral'}>
+                  {isSelected ? 'Đang vận hành' : 'Sẵn sàng trên ổ đĩa'}
                 </Badge>
               </div>
               <h3>{model.name}</h3>
-              {model.metrics ? <p className="model-metadata">
-                <span>Macro-F1: <strong>{pct(model.metrics.macroF1)}</strong></span>
-                <span>Bắt vi phạm: <strong>{pct(model.metrics.toxicRecall)}</strong></span>
-                <span>Báo nhầm: <strong>{pct(model.metrics.falsePositiveRate)}</strong></span>
-                {model.trainedAt && <span>Train lúc {formatTime(model.trainedAt)}</span>}
-              </p> : <p className="muted">{model.detail || model.description}</p>}
-              <Button variant={isSelected ? 'secondary' : 'primary'}
-                disabled={!model.artifactsReady || isSelected || Boolean(busy)}
-                onClick={() => void activateModel(model.id, model.name)}>
-                {isSelected ? 'Đang sử dụng' : 'Áp dụng mô hình này'}
-              </Button>
+              <p className="model-metadata">
+                {model.repo && <span>Repo: <a href={`https://huggingface.co/${model.repo}`} target="_blank" rel="noreferrer">{model.repo}</a></span>}
+                {model.importedAt && <span>Tải lúc {formatTime(model.importedAt)}</span>}
+              </p>
+              <div className="toolbar" style={{ marginTop: 'auto' }}>
+                <Button variant={isSelected ? 'secondary' : 'primary'}
+                  disabled={isSelected || Boolean(busy)}
+                  onClick={() => void activateModel(model.id, model.name)}>
+                  {isSelected ? 'Đang vận hành' : 'Áp dụng'}
+                </Button>
+                <Button variant="ghost" disabled={Boolean(busy)}
+                  onClick={() => void deleteModel(model.id, model.name)}>
+                  Xóa
+                </Button>
+              </div>
             </article>
           })}
-        </div>
+        </div> : <Empty icon="shield" title="Chưa có mô hình nào được nạp"
+          text="Dán link Hugging Face ở khung phía trên để tải mô hình kiểm duyệt đầu tiên về máy." />}
       </section>
     </>}
   </>

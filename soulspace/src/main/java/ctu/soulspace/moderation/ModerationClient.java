@@ -4,7 +4,6 @@ import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.exception.AppException;
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -35,8 +34,8 @@ public class ModerationClient {
 
         var adminFactory =
                 new JdkClientHttpRequestFactory(
-                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
-        adminFactory.setReadTimeout(Duration.ofSeconds(60));
+                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        adminFactory.setReadTimeout(Duration.ofMinutes(10));
         this.adminHttp = RestClient.builder().baseUrl(url).requestFactory(adminFactory).build();
     }
 
@@ -98,30 +97,25 @@ public class ModerationClient {
                                 .body(new ParameterizedTypeReference<>() {}));
     }
 
-    public Map<String, Object> startTraining(Map<String, Object> payload) {
+    public Map<String, Object> importModel(String repo, String name) {
+        Map<String, Object> body =
+                name == null || name.isBlank()
+                        ? Map.of("repo", repo)
+                        : Map.of("repo", repo, "name", name);
         return call(
                 () ->
                         adminHttp.post()
-                                .uri("/train")
-                                .body(payload)
+                                .uri("/models/import")
+                                .body(body)
                                 .retrieve()
                                 .body(new ParameterizedTypeReference<>() {}));
     }
 
-    public List<Map<String, Object>> trainingJobs() {
+    public Map<String, Object> deleteModel(String modelId) {
         return call(
                 () ->
-                        adminHttp.get()
-                                .uri("/train/jobs")
-                                .retrieve()
-                                .body(new ParameterizedTypeReference<>() {}));
-    }
-
-    public Map<String, Object> trainingJob(String jobId) {
-        return call(
-                () ->
-                        adminHttp.get()
-                                .uri("/train/jobs/{id}", jobId)
+                        adminHttp.delete()
+                                .uri("/models/{id}", modelId)
                                 .retrieve()
                                 .body(new ParameterizedTypeReference<>() {}));
     }
