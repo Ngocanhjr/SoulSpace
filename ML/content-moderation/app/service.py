@@ -12,7 +12,12 @@ from typing import Any
 
 try:
     import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    from huggingface_hub import snapshot_download
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoModelForSequenceClassification,
+        AutoTokenizer,
+    )
 
     HAS_TORCH = True
     HAS_CUDA = bool(torch.cuda.is_available())
@@ -21,6 +26,13 @@ except Exception:
     HAS_TORCH = False
     HAS_CUDA = False
     GPU_NAME = None
+
+try:
+    from peft import PeftConfig, PeftModel
+
+    HAS_PEFT = True
+except Exception:
+    HAS_PEFT = False
 
 LABEL_NAMES = {0: "CLEAN", 1: "OFFENSIVE", 2: "HATE"}
 SENSITIVITY_PRESETS: dict[str, dict[str, Any]] = {
@@ -83,12 +95,28 @@ def slugify_repo(repo: str) -> str:
     return re.sub(r"[^a-z0-9_-]+", "_", repo.lower()).strip("_")
 
 
+def is_lora_adapter(folder: Path) -> bool:
+    return (folder / "adapter_config.json").exists() and (
+        (folder / "adapter_model.safetensors").exists()
+        or (folder / "adapter_model.bin").exists()
+    )
+
+
 def has_hf_checkpoint(folder: Path) -> bool:
+    if is_lora_adapter(folder):
+        return True
     return (folder / "config.json").exists() and (
         (folder / "model.safetensors").exists()
         or (folder / "pytorch_model.bin").exists()
         or any(folder.glob("model-*.safetensors"))
     )
+
+
+def load_tokenizer_safe(source: str) -> Any:
+    try:
+        return AutoTokenizer.from_pretrained(source)
+    except Exception:
+        return AutoTokenizer.from_pretrained(source, use_fast=False)
 
 
 class ModerationManager:
@@ -104,6 +132,7 @@ class ModerationManager:
         self._active_model_id: str | None = None
         self._active_model: Any = None
         self._active_tokenizer: Any = None
+        self._active_kind: str = "seq_cls"  # 'seq_cls' | 'causal_lm'
         self._active_meta: dict[str, Any] | None = None
         self._sensitivity: str = "BALANCED"
 
@@ -142,9 +171,40 @@ class ModerationManager:
             raise FileNotFoundError(
                 f"Chưa tìm thấy tệp mô hình '{model_id}' trên ổ đĩa."
             )
-        tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
-        model = AutoModelForSequenceClassification.from_pretrained(str(model_dir))
+
         device = "cuda" if HAS_CUDA else "cpu"
+        dtype = torch.float16 if HAS_CUDA else torch.float32
+
+        if is_lora_adapter(model_dir):
+            if not HAS_PEFT:
+                raise RuntimeError(
+                    "Mô hình này là LoRA adapter nhưng chưa cài thư viện `peft`."
+                )
+            peft_cfg = PeftConfig.from_pretrained(str(model_dir))
+            base_name = peft_cfg.base_model_name_or_path
+            tokenizer = load_tokenizer_safe(
+                str(model_dir)
+                if (model_dir / "tokenizer_config.json").exists()
+                else base_name
+            )
+            task_type = str(getattr(peft_cfg, "task_type", "") or "").upper()
+            if "SEQ_CLS" in task_type:
+                base_model = AutoModelForSequenceClassification.from_pretrained(
+                    base_name, num_labels=3, dtype=dtype
+                )
+                model = PeftModel.from_pretrained(base_model, str(model_dir))
+                kind = "seq_cls"
+            else:
+                base_model = AutoModelForCausalLM.from_pretrained(
+                    base_name, dtype=dtype, low_cpu_mem_usage=True
+                )
+                model = PeftModel.from_pretrained(base_model, str(model_dir))
+                kind = "causal_lm"
+        else:
+            tokenizer = load_tokenizer_safe(str(model_dir))
+            model = AutoModelForSequenceClassification.from_pretrained(str(model_dir))
+            kind = "seq_cls"
+
         model.to(device)
         model.eval()
 
@@ -156,13 +216,14 @@ class ModerationManager:
                 "id": model_id,
                 "name": model_id,
                 "repo": None,
-                "version": "local",
+                "version": "lora" if is_lora_adapter(model_dir) else "local",
                 "importedAt": now_iso(),
             }
 
         self._active_model_id = model_id
         self._active_tokenizer = tokenizer
         self._active_model = model
+        self._active_kind = kind
         self._active_meta = meta
         return meta
 
@@ -229,24 +290,30 @@ class ModerationManager:
         repo = parse_hf_repo(raw_repo)
         if not HAS_TORCH:
             raise RuntimeError(
-                "Máy chủ hiện chưa cài PyTorch + Transformers. Hãy cài `torch` và `transformers` trong .venv của ML/content-moderation để tải mô hình từ Hugging Face."
+                "Máy chủ hiện chưa cài PyTorch + Transformers trong .venv."
             )
         model_id = slugify_repo(repo)
         out_dir = self.models_dir / model_id
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        # Tải từ Hugging Face và lưu hẳn vào ổ đĩa (chỉ tải 1 lần, các lần sau đọc từ ổ đĩa)
-        tokenizer = AutoTokenizer.from_pretrained(repo)
-        model = AutoModelForSequenceClassification.from_pretrained(repo)
-        tokenizer.save_pretrained(str(out_dir))
-        model.save_pretrained(str(out_dir))
+        # Tải trực tiếp các file của repo Hugging Face về ổ đĩa (hỗ trợ cả Full Model và LoRA Adapter)
+        snapshot_download(
+            repo_id=repo,
+            local_dir=str(out_dir),
+            ignore_patterns=["*.pt", "optimizer*", "scheduler*", "rng_state*"],
+        )
+        if not has_hf_checkpoint(out_dir):
+            shutil.rmtree(out_dir, ignore_errors=True)
+            raise ValueError(
+                "Repo Hugging Face này không chứa file trọng số hợp lệ (model.safetensors hoặc adapter_model.safetensors)."
+            )
 
         name = (display_name or "").strip() or repo.split("/")[-1]
         meta = {
             "id": model_id,
             "name": name,
             "repo": repo,
-            "version": "huggingface",
+            "version": "lora" if is_lora_adapter(out_dir) else "huggingface",
             "importedAt": now_iso(),
         }
         (out_dir / "metadata.json").write_text(
@@ -292,6 +359,23 @@ class ModerationManager:
             self._save_state()
             return SENSITIVITY_PRESETS[self._sensitivity]
 
+    def _predict_causal_lm(self, model: Any, tokenizer: Any, cleaned: str) -> tuple[float, float, float]:
+        prompt = (
+            "Phân loại bình luận tiếng Việt sau vào đúng 1 nhãn (0 = CLEAN, 1 = OFFENSIVE, 2 = HATE). "
+            "Chỉ trả lời đúng 1 chữ số 0, 1 hoặc 2.\n"
+            f"Bình luận: {cleaned}\nNhãn:"
+        )
+        device = next(model.parameters()).device
+        encoded = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512).to(device)
+        with torch.no_grad():
+            out = model.generate(**encoded, max_new_tokens=4, do_sample=False)
+        gen = tokenizer.decode(out[0][encoded["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        if "2" in gen or "HATE" in gen.upper():
+            return 0.05, 0.10, 0.85
+        if "1" in gen or "OFFENSIVE" in gen.upper():
+            return 0.05, 0.85, 0.10
+        return 0.90, 0.05, 0.05
+
     def predict(self, text: str) -> dict[str, Any]:
         with self._lock:
             if (
@@ -302,6 +386,7 @@ class ModerationManager:
                 raise RuntimeError("NO_ACTIVE_MODEL")
             model = self._active_model
             tokenizer = self._active_tokenizer
+            kind = self._active_kind
             meta = self._active_meta
             preset = SENSITIVITY_PRESETS[self._sensitivity]
 
@@ -320,17 +405,20 @@ class ModerationManager:
                 "sensitivity": preset["id"],
             }
 
-        device = next(model.parameters()).device
-        encoded = tokenizer(
-            cleaned, truncation=True, max_length=256, return_tensors="pt"
-        ).to(device)
-        with torch.no_grad():
-            logits = model(**encoded).logits
-            probs = torch.softmax(logits, dim=-1)[0].cpu().tolist()
+        if kind == "causal_lm":
+            p_clean, p_off, p_hate = self._predict_causal_lm(model, tokenizer, cleaned)
+        else:
+            device = next(model.parameters()).device
+            encoded = tokenizer(
+                cleaned, truncation=True, max_length=256, return_tensors="pt"
+            ).to(device)
+            with torch.no_grad():
+                logits = model(**encoded).logits
+                probs = torch.softmax(logits, dim=-1)[0].cpu().tolist()
+            p_clean = float(probs[0]) if len(probs) > 0 else 0.0
+            p_off = float(probs[1]) if len(probs) > 1 else 0.0
+            p_hate = float(probs[2]) if len(probs) > 2 else 0.0
 
-        p_clean = float(probs[0]) if len(probs) > 0 else 0.0
-        p_off = float(probs[1]) if len(probs) > 1 else 0.0
-        p_hate = float(probs[2]) if len(probs) > 2 else 0.0
         off_th = float(preset["offensiveThreshold"])
         hate_th = float(preset["hateThreshold"])
 

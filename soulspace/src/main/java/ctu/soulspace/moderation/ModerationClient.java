@@ -28,13 +28,19 @@ public class ModerationClient {
             @Value("${soulspace.moderation.url:http://127.0.0.1:8012}") String url) {
         var fastFactory =
                 new JdkClientHttpRequestFactory(
-                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build());
-        fastFactory.setReadTimeout(Duration.ofSeconds(2));
+                        HttpClient.newBuilder()
+                                .version(HttpClient.Version.HTTP_1_1)
+                                .connectTimeout(Duration.ofSeconds(3))
+                                .build());
+        fastFactory.setReadTimeout(Duration.ofSeconds(8));
         this.fastHttp = RestClient.builder().baseUrl(url).requestFactory(fastFactory).build();
 
         var adminFactory =
                 new JdkClientHttpRequestFactory(
-                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+                        HttpClient.newBuilder()
+                                .version(HttpClient.Version.HTTP_1_1)
+                                .connectTimeout(Duration.ofSeconds(5))
+                                .build());
         adminFactory.setReadTimeout(Duration.ofMinutes(10));
         this.adminHttp = RestClient.builder().baseUrl(url).requestFactory(adminFactory).build();
     }

@@ -42,13 +42,26 @@ if [ "$REBUILD_BACKEND" = true ] || [ ! -f "$JAR_PATH" ]; then
   (cd "$ROOT_DIR/soulspace" && ./mvnw -DskipTests -Dmaven.jar.forceCreation=true package)
 fi
 
+# Đọc MODERATION_URL từ .env.docker (nếu có dán link Colab GPU)
+ENV_MODERATION_URL=""
+if [ -f "$ROOT_DIR/.env.docker" ]; then
+  ENV_MODERATION_URL="$(awk -F= '/^MODERATION_URL=/{sub(/^[^=]*=/,""); gsub(/^[ \t]+|[ \t\r]+$/,""); sub(/\/+$/,""); print; exit}' "$ROOT_DIR/.env.docker")"
+fi
+MODERATION_URL="${MODERATION_URL:-$ENV_MODERATION_URL}"
+
 echo "[2/5] Khởi chạy Spring Boot Backend (http://127.0.0.1:8080)..."
-(cd "$ROOT_DIR/soulspace" && exec java -jar "$JAR_PATH" --spring.profiles.active=db-local,web-local) \
+SPRING_ARGS=(--spring.profiles.active=db-local,web-local)
+if [ -n "$MODERATION_URL" ]; then
+  SPRING_ARGS+=(--soulspace.moderation.url="$MODERATION_URL")
+fi
+(cd "$ROOT_DIR/soulspace" && exec java -jar "$JAR_PATH" "${SPRING_ARGS[@]}") \
   > "$ROOT_DIR/.tmp/backend.log" 2>&1 &
 PIDS+=($!)
 
-# 3. Khởi chạy Python Moderation ML Service (port 8012)
-if [ -x "$ROOT_DIR/ML/content-moderation/.venv/bin/uvicorn" ]; then
+# 3. Khởi chạy Python Moderation ML Service (dùng Colab nếu có MODERATION_URL, ngược lại chạy local 8012)
+if [ -n "$MODERATION_URL" ]; then
+  echo "[3/5] Dùng Moderation ML từ xa (MODERATION_URL=$MODERATION_URL), bỏ qua chạy local 8012."
+elif [ -x "$ROOT_DIR/ML/content-moderation/.venv/bin/uvicorn" ]; then
   echo "[3/5] Khởi chạy Moderation ML Service (http://127.0.0.1:8012)..."
   (cd "$ROOT_DIR/ML/content-moderation" && exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8012) \
     > "$ROOT_DIR/.tmp/moderation-ml.log" 2>&1 &
@@ -84,7 +97,7 @@ echo "Tất cả dịch vụ đã được khởi chạy!"
 echo "  - Frontend người dùng : http://localhost:5173/"
 echo "  - Frontend Admin      : http://localhost:5174/#/dashboard"
 echo "  - Backend Spring Boot : http://127.0.0.1:8080/actuator/health"
-echo "  - Moderation ML       : http://127.0.0.1:8012/health"
+echo "  - Moderation ML       : ${MODERATION_URL:-http://127.0.0.1:8012/health}"
 echo ""
 echo "Xem log chi tiết trong thư mục .tmp/ (backend.log, frontend.log, frontend-admin.log, moderation-ml.log)."
 echo "Nhấn Ctrl+C để dừng toàn bộ dịch vụ cùng lúc."

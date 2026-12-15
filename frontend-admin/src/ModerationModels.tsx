@@ -254,16 +254,7 @@ export default function ModerationModels() {
       </div>
 
       <section className="panel">
-        <SectionHead
-          title="Nạp mô hình từ Hugging Face"
-          subtitle="Dán link repo Hugging Face đã huấn luyện phân loại 3 nhãn (CLEAN / OFFENSIVE / HATE). Hệ thống tải về ổ đĩa 1 lần và giữ lại cho các lần chạy sau."
-        />
-        {data.runtime && (
-          <p className="muted" style={{ marginBottom: 12, whiteSpace: 'normal' }}>
-            Môi trường chạy: <strong>{data.runtime.device}</strong> · PyTorch &amp; Transformers:{' '}
-            <strong>{data.runtime.torchInstalled ? 'Đã sẵn sàng' : 'Chưa cài đặt trong .venv'}</strong>
-          </p>
-        )}
+        <SectionHead title="Nạp mô hình từ Hugging Face" />
         <form className="hf-import-form" onSubmit={importFromHf}>
           <label className="template-field">
             Link Hugging Face hoặc Repo ID
