@@ -1,0 +1,33 @@
+{
+  "modelId": "phobert_base_v2",
+  "version": "epoch-05-38ee55c4",
+  "labels": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ],
+  "threshold": 0.5,
+  "output": "logits",
+  "maxLength": 256,
+  "padding": "longest",
+  "paddingSide": "right",
+  "truncationSide": "right",
+  "useFast": false,
+  "preprocessing": [
+    "nfc",
+    "collapse_whitespace",
+    "custom"
+  ]
+}
