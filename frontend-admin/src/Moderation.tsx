@@ -106,8 +106,8 @@ export default function Moderation() {
       closeReview()
       setNotice(
         decision === 'RESTORE'
-          ? 'Đã mở lại nội dung cho người dùng và lưu mẫu sạch cho lần huấn luyện tiếp theo.'
-          : 'Đã xác nhận vi phạm, giữ ẩn nội dung và lưu mẫu cho lần huấn luyện tiếp theo.',
+          ? 'Đã mở lại nội dung cho người dùng và gửi thông báo phản hồi.'
+          : 'Đã xác nhận vi phạm, giữ ẩn nội dung và gửi thông báo phản hồi.',
       )
       reload()
     } catch (failure) {
@@ -149,8 +149,8 @@ export default function Moderation() {
           <div className="kpi-icon"><Icon name="check" /></div>
         </article>
         <article className="kpi">
-          <div><p>Mẫu học từ Admin</p><strong>{formatNumber(statData.feedbackSamples)}</strong><span>Tự động gộp khi train</span></div>
-          <div className="kpi-icon"><Icon name="spark" /></div>
+          <div><p>Đã xác nhận vi phạm</p><strong>{formatNumber(statData.confirmedHidden)}</strong><span>Giữ ẩn vĩnh viễn</span></div>
+          <div className="kpi-icon"><Icon name="shield" /></div>
         </article>
       </> : Array.from({ length: 4 }, (_, i) => <div className="kpi" key={i}>
         <div className="skeleton-stack"><Skeleton width={96} /><Skeleton width={54} height={26} /></div>
@@ -237,7 +237,7 @@ export default function Moderation() {
           </div>}
 
           <label className="template-field">
-            Nhãn xác nhận nếu giữ ẩn (dùng để huấn luyện lại mô hình)
+            Nhãn xác nhận nếu giữ ẩn
             <Select value={String(confirmedLabel)} onChange={e => setConfirmedLabel(Number(e.target.value))} disabled={pending}>
               <option value="1">1 — Xúc phạm / không chuẩn mực (OFFENSIVE)</option>
               <option value="2">2 — Công kích / thù địch (HATE)</option>

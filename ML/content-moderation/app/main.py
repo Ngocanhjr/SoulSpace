@@ -20,23 +20,13 @@ class ActivateRequest(BaseModel):
     sensitivity: str | None = None
 
 
+class ImportRequest(BaseModel):
+    repo: str = Field(..., min_length=3, max_length=300)
+    name: str | None = None
+
+
 class SensitivityRequest(BaseModel):
     sensitivity: str
-
-
-class FeedbackSample(BaseModel):
-    text: str
-    label: int = Field(..., ge=0, le=2)
-
-
-class TrainRequest(BaseModel):
-    architecture: str = "visobert"
-    trainingPreset: str = "STANDARD"
-    displayName: str | None = None
-    useDefaultDataset: bool = True
-    feedbackSamples: list[FeedbackSample] = Field(default_factory=list)
-    extraCsv: str | None = None
-    autoActivate: bool = False
 
 
 @app.get("/health")
@@ -45,7 +35,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "UP",
         "activeModelId": active["id"] if active else None,
-        "datasetAvailable": manager.dataset_info()["available"],
+        "runtime": manager.runtime_info(),
     }
 
 
@@ -58,8 +48,33 @@ def models() -> dict[str, Any]:
 def active_model() -> dict[str, Any]:
     active = manager.active_model()
     if not active:
-        raise HTTPException(status_code=404, detail="Chưa có mô hình kiểm duyệt nào đang hoạt động.")
+        raise HTTPException(
+            status_code=404, detail="Chưa có mô hình kiểm duyệt nào đang hoạt động."
+        )
     return active
+
+
+@app.post("/models/import")
+def import_model(req: ImportRequest) -> dict[str, Any]:
+    try:
+        return manager.import_from_huggingface(req.repo, req.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Không thể tải mô hình từ Hugging Face: {exc}")
+
+
+@app.delete("/models/{model_id}")
+def delete_model(model_id: str) -> dict[str, Any]:
+    try:
+        manager.delete_model(model_id)
+        return {"deleted": model_id}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/models/activate")
@@ -70,6 +85,8 @@ def activate(req: ActivateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.post("/settings/sensitivity")
@@ -88,40 +105,6 @@ def predict(req: PredictRequest) -> dict[str, Any]:
         if str(exc) == "NO_ACTIVE_MODEL":
             raise HTTPException(
                 status_code=503,
-                detail="Chưa có mô hình kiểm duyệt nào được kích hoạt. Hãy huấn luyện và áp dụng một mô hình trước.",
+                detail="Chưa có mô hình kiểm duyệt nào được kích hoạt. Hãy nạp và áp dụng một mô hình trước.",
             )
         raise HTTPException(status_code=500, detail=str(exc))
-
-
-@app.get("/dataset/info")
-def dataset_info() -> dict[str, Any]:
-    return manager.dataset_info()
-
-
-@app.post("/train")
-def start_train(req: TrainRequest) -> dict[str, Any]:
-    try:
-        return manager.start_training(
-            architecture=req.architecture,
-            training_preset=req.trainingPreset,
-            display_name=req.displayName,
-            use_default_dataset=req.useDefaultDataset,
-            feedback_samples=[s.model_dump() for s in req.feedbackSamples],
-            extra_csv=req.extraCsv,
-            auto_activate=req.autoActivate,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
-
-@app.get("/train/jobs")
-def list_jobs() -> list[dict[str, Any]]:
-    return manager.list_jobs()
-
-
-@app.get("/train/jobs/{job_id}")
-def get_job(job_id: str) -> dict[str, Any]:
-    job = manager.get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tiến trình huấn luyện.")
-    return job

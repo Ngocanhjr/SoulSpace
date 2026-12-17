@@ -1,7 +1,8 @@
 fastapi>=0.115
 uvicorn[standard]>=0.34
-scikit-learn>=1.7
-joblib>=1.4
-pandas>=2.2
-numpy>=2.2
-python-multipart>=0.0.20
+torch
+transformers
+peft
+accelerate
+sentencepiece
+protobuf

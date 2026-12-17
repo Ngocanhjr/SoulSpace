@@ -172,7 +172,7 @@ function ModelsHub() {
     <div className="tab-strip" role="tablist" aria-label="Loại mô hình">
       <button role="tab" aria-selected={tab === 'moderation'}
         className={`tab-btn ${tab === 'moderation' ? 'active' : ''}`}
-        onClick={() => setTab('moderation')}>Kiểm duyệt nội dung & Huấn luyện</button>
+        onClick={() => setTab('moderation')}>Kiểm duyệt nội dung</button>
       <button role="tab" aria-selected={tab === 'topic'}
         className={`tab-btn ${tab === 'topic' ? 'active' : ''}`}
         onClick={() => setTab('topic')}>Phân loại chủ đề</button>
@@ -190,7 +190,7 @@ function Settings({ goModels, goModeration }: { goModels: () => void; goModerati
   return <div className="page settings-page">
     <div className="page-intro"><div><h2>Cài đặt</h2></div></div>
     <section className="settings-section">
-      <SectionHead title="Mô hình AI & Huấn luyện" subtitle="Chọn mô hình kiểm duyệt HATE/OFFENSIVE, điều chỉnh độ nhạy, huấn luyện trên trình duyệt hoặc quản lý mô hình chủ đề." />
+      <SectionHead title="Quản lý mô hình" subtitle="Nạp checkpoint, kiểm thử và chọn mô hình vận hành cho kiểm duyệt HATE/OFFENSIVE và phân loại chủ đề." />
       <Button onClick={goModels}>Quản lý mô hình</Button>
     </section>
     <section className="settings-section">

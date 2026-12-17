@@ -3,12 +3,11 @@ package ctu.soulspace.moderation;
 import ctu.soulspace.admin.AdminActivity;
 import ctu.soulspace.constants.ErrorCode;
 import ctu.soulspace.exception.AppException;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,9 +63,32 @@ public class ModerationAdminController {
 
     @GetMapping("/models")
     public ResponseEntity<Map<String, Object>> models() {
-        Map<String, Object> data = new HashMap<>(client.models());
-        data.put("feedbackSamplesCount", moderation.adminStats().feedbackSamples());
-        return ok(data);
+        return ok(client.models());
+    }
+
+    @PostMapping("/models/import")
+    public ResponseEntity<Map<String, Object>> importModel(
+            @RequestBody ImportInput input, Authentication auth) {
+        if (input == null || input.repo() == null || input.repo().isBlank()) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED);
+        }
+        return ok(
+                activity.track(
+                        auth.getName(),
+                        "IMPORT_MODERATION_MODEL",
+                        input.repo().trim(),
+                        () -> client.importModel(input.repo().trim(), input.name())));
+    }
+
+    @DeleteMapping("/models/{modelId}")
+    public ResponseEntity<Map<String, Object>> deleteModel(
+            @PathVariable String modelId, Authentication auth) {
+        return ok(
+                activity.track(
+                        auth.getName(),
+                        "DELETE_MODERATION_MODEL",
+                        modelId,
+                        () -> client.deleteModel(modelId)));
     }
 
     @PostMapping("/models/activate")
@@ -111,54 +133,6 @@ public class ModerationAdminController {
                         () -> client.predictAdmin(input.text())));
     }
 
-    @PostMapping("/train")
-    public ResponseEntity<Map<String, Object>> train(
-            @RequestBody TrainInput input, Authentication auth) {
-        String arch =
-                input == null || input.architecture() == null || input.architecture().isBlank()
-                        ? "visobert"
-                        : input.architecture();
-        String preset =
-                input == null || input.trainingPreset() == null || input.trainingPreset().isBlank()
-                        ? "STANDARD"
-                        : input.trainingPreset();
-        boolean useDefault = input == null || input.useDefaultDataset() == null || input.useDefaultDataset();
-        boolean includeFeedback = input == null || input.includeFeedback() == null || input.includeFeedback();
-        boolean autoActivate = input != null && Boolean.TRUE.equals(input.autoActivate());
-
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("architecture", arch);
-        payload.put("trainingPreset", preset);
-        if (input != null && input.displayName() != null && !input.displayName().isBlank()) {
-            payload.put("displayName", input.displayName().trim());
-        }
-        payload.put("useDefaultDataset", useDefault);
-        payload.put(
-                "feedbackSamples",
-                includeFeedback ? moderation.feedbackSamplesForTraining() : List.of());
-        if (input != null && input.extraCsv() != null && !input.extraCsv().isBlank()) {
-            payload.put("extraCsv", input.extraCsv());
-        }
-        payload.put("autoActivate", autoActivate);
-
-        return ok(
-                activity.track(
-                        auth.getName(),
-                        "TRAIN_MODERATION_MODEL",
-                        arch,
-                        () -> client.startTraining(payload)));
-    }
-
-    @GetMapping("/train/jobs")
-    public ResponseEntity<List<Map<String, Object>>> jobs() {
-        return ok(client.trainingJobs());
-    }
-
-    @GetMapping("/train/jobs/{jobId}")
-    public ResponseEntity<Map<String, Object>> job(@PathVariable String jobId) {
-        return ok(client.trainingJob(jobId));
-    }
-
     private <T> ResponseEntity<T> ok(T body) {
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(body);
     }
@@ -171,12 +145,5 @@ public class ModerationAdminController {
 
     public record PredictInput(String text) {}
 
-    public record TrainInput(
-            String architecture,
-            String trainingPreset,
-            String displayName,
-            Boolean useDefaultDataset,
-            Boolean includeFeedback,
-            String extraCsv,
-            Boolean autoActivate) {}
+    public record ImportInput(String repo, String name) {}
 }

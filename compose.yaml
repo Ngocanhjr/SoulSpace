@@ -30,5 +30,13 @@ services:
       - "127.0.0.1:8011:8011"
     volumes:
       - ./ML/topic-classification/models:/srv/topics/models:ro
+  content-moderation:
+    profiles: [ml]
+    image: soulspace-content-moderation:local
+    build: ./ML/content-moderation
+    ports:
+      - "127.0.0.1:8012:8012"
+    volumes:
+      - ./ML/content-moderation/models:/srv/moderation/models
 volumes:
   postgres_data:

@@ -1,0 +1,33 @@
+{
+  "modelId": "bilstm_2layer",
+  "version": "epoch-05-a42e53b0",
+  "labels": [
+    "hoc_tap",
+    "cong_viec",
+    "tai_chinh",
+    "cong_nghe",
+    "the_thao",
+    "du_lich",
+    "am_thuc",
+    "mua_sam",
+    "suc_khoe",
+    "lam_dep",
+    "giai_tri",
+    "gia_dinh",
+    "tinh_cam",
+    "xa_hoi",
+    "cuoc_song"
+  ],
+  "threshold": 0.35,
+  "output": "logits",
+  "maxLength": 256,
+  "padding": "longest",
+  "paddingSide": "right",
+  "truncationSide": "right",
+  "preprocessing": [
+    "nfc",
+    "collapse_whitespace",
+    "custom",
+    "lower"
+  ]
+}
