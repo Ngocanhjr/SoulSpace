@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 770" width="1600" height="770" role="img" aria-labelledby="title desc">
+<title id="title">Baseline comparison — Macro F1</title>
+<desc id="desc">Validation and test Macro F1 for PhoBERT-v2, ViDeBERTa-base B0 and viSocial-T5-base.</desc>
+<rect x="0" y="0" width="1600" height="770" rx="0" fill="#F4F7FC" stroke="none"/>
+<rect x="48" y="43" width="1504" height="684" rx="28" fill="#FFFFFF" stroke="#DFE8F1"/>
+
+<rect x="1093" y="65" width="27" height="23" rx="5" fill="#8CB5D8" stroke="none"/>
+<text x="1133" y="85" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" fill="#122C4A" text-anchor="start">Validation</text>
+<rect x="1325" y="65" width="27" height="23" rx="5" fill="#2162A5" stroke="none"/>
+<text x="1365" y="85" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" fill="#122C4A" text-anchor="start">Test</text>
+
+<g transform="translate(0 -130)"><path d="M407.0 247L407.0 735" stroke="#C4D4E4" stroke-width="2"/>
+<text x="407.0" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">0</text>
+<path d="M603.4 247L603.4 735" stroke="#E3EBF3" stroke-width="1.4"/>
+<text x="603.4" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">20</text>
+<path d="M799.8 247L799.8 735" stroke="#E3EBF3" stroke-width="1.4"/>
+<text x="799.8" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">40</text>
+<path d="M996.2 247L996.2 735" stroke="#E3EBF3" stroke-width="1.4"/>
+<text x="996.2" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">60</text>
+<path d="M1192.6 247L1192.6 735" stroke="#E3EBF3" stroke-width="1.4"/>
+<text x="1192.6" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">80</text>
+<path d="M1389.0 247L1389.0 735" stroke="#E3EBF3" stroke-width="1.4"/>
+<text x="1389.0" y="771" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#526982" text-anchor="middle">100</text>
+<text x="375" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="650" fill="#122C4A" text-anchor="end">PhoBERT-v2</text>
+<rect x="407" y="287" width="706.0045910541808" height="36" rx="5" fill="#8CB5D8" stroke="none"/>
+<text x="1129.0045910541808" y="314" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">71.89%</text>
+<rect x="407" y="337" width="627.853512461213" height="36" rx="5" fill="#2162A5" stroke="none"/>
+<text x="1050.853512461213" y="364" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">63.94%</text>
+<text x="375" y="500" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="650" fill="#122C4A" text-anchor="end">ViDeBERTa-base</text>
+<rect x="407" y="447" width="402.50333816450427" height="36" rx="5" fill="#8CB5D8" stroke="none"/>
+<text x="825.5033381645043" y="474" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">40.99%</text>
+<rect x="407" y="497" width="398.44562877468604" height="36" rx="5" fill="#2162A5" stroke="none"/>
+<text x="821.445628774686" y="524" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">40.57%</text>
+<text x="375" y="660" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="650" fill="#122C4A" text-anchor="end">viSocial-T5-base</text>
+<rect x="407" y="607" width="737.4329730286482" height="36" rx="5" fill="#8CB5D8" stroke="none"/>
+<text x="1160.4329730286481" y="634" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">75.10%</text>
+<rect x="407" y="657" width="648.0385463277518" height="36" rx="5" fill="#2162A5" stroke="none"/>
+<text x="1071.0385463277516" y="684" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#122C4A" text-anchor="start">65.99%</text>
+<text x="898.0" y="806" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" fill="#122C4A" text-anchor="middle">Macro F1 (%)</text>
+<text x="92" y="825" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="400" fill="#526982" text-anchor="start">Test set: 6,680 comments</text>
+</g></svg>
